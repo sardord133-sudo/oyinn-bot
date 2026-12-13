@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>O'yinlar</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root{
+    --bg:#eef4ff; --panel:#ffffff; --text:#14213d; --muted:#5b6b8c; --accent:#2f7cf6; --accent2:#1b5fd1;
+    --table1:#1e63d6; --table2:#0d3f99; --red:#e0283c; --black:#18202e; --shadow:0 6px 18px rgba(20,40,90,.15);
+    --sq-dark:#3a6fd0; --sq-light:#dfe9fb;
+  }
+  body.dark{
+    --bg:#0e1626; --panel:#18233a; --text:#e8eefc; --muted:#93a3c4; --accent:#4b8dff; --accent2:#2f6fe0;
+    --table1:#173f86; --table2:#0a2352; --shadow:0 6px 18px rgba(0,0,0,.4);
+    --sq-dark:#1f4da3; --sq-light:#b9cdf0;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%}
+  body{font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);overflow:hidden;user-select:none}
+  .screen{display:none;height:100%;flex-direction:column}
+  .screen.on{display:flex}
+  button{font:inherit;border:0;cursor:pointer}
+  .btn{background:var(--accent);color:#fff;border-radius:14px;padding:13px 16px;font-weight:600;font-size:16px;box-shadow:var(--shadow);transition:transform .1s}
+  .btn:active{transform:scale(.97)}
+  .btn.ghost{background:var(--panel);color:var(--accent)}
+  .btn:disabled{opacity:.45}
+  .sub{color:var(--muted);margin:0}
+
+  /* ---------- menyu ---------- */
+  #menu{padding:18px 16px;overflow:auto;gap:12px}
+  h1{margin:0;font-size:25px}
+  .tabs{display:grid;grid-template-columns:1fr 1fr;background:var(--panel);border-radius:16px;padding:5px;box-shadow:var(--shadow)}
+  .tab{background:transparent;color:var(--muted);padding:11px;border-radius:12px;font-weight:700;font-size:16px}
+  .tab.on{background:var(--accent);color:#fff}
+  .section{display:none;flex-direction:column;gap:12px}
+  .section.on{display:flex}
+  .games{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .gcard{background:var(--panel);border-radius:16px;padding:12px 6px;text-align:center;box-shadow:var(--shadow);border:2px solid transparent;color:var(--text)}
+  .gcard.sel{border-color:var(--accent)}
+  .gcard .ico{font-size:30px}
+  .gcard b{display:block;font-size:16px;margin-top:2px}
+  .gcard small{color:var(--muted);font-size:12px}
+  .count{display:flex;align-items:center;gap:8px;background:var(--panel);border-radius:16px;padding:8px 12px;box-shadow:var(--shadow)}
+  .count span{flex:1;font-weight:600}
+  .chip{background:var(--bg);color:var(--text);border-radius:10px;width:42px;height:38px;font-weight:700;font-size:16px}
+  .chip.sel{background:var(--accent);color:#fff}
+  .modes{display:flex;flex-direction:column;gap:10px}
+  .join{display:flex;gap:8px;background:var(--panel);padding:8px;border-radius:16px;box-shadow:var(--shadow)}
+  .join input{flex:1;min-width:0;border:0;background:transparent;color:var(--text);font-size:18px;padding:8px 10px;letter-spacing:4px;outline:none}
+  .rules{background:var(--panel);border-radius:16px;padding:12px 14px;box-shadow:var(--shadow);font-size:14px;line-height:1.45}
+  .rules summary{font-weight:600;cursor:pointer}
+  .hero{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;border-radius:18px;padding:18px;display:flex;align-items:center;gap:14px;box-shadow:var(--shadow)}
+  .hero .ico{font-size:44px}
+
+  /* ---------- kutish ---------- */
+  #wait{align-items:center;justify-content:center;padding:24px;gap:14px;text-align:center}
+  .code{font-size:44px;font-weight:800;letter-spacing:10px;color:var(--accent);background:var(--panel);padding:8px 22px;border-radius:18px;box-shadow:var(--shadow)}
+  .plist{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+  .plist div{background:var(--panel);border-radius:12px;padding:6px 12px;box-shadow:var(--shadow);font-size:14px}
+  .plist div.empty{opacity:.5}
+  #wait .btn{width:100%;max-width:320px}
+
+  /* ---------- karta o'yini ---------- */
+  #game{background:radial-gradient(circle at 50% 40%,var(--table1),var(--table2));color:#fff}
+  .opps{display:flex;justify-content:space-around;gap:6px;padding:10px 8px 0;flex-wrap:wrap}
+  .seat{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:84px;padding:6px 8px;border-radius:14px;background:rgba(255,255,255,.1);border:2px solid transparent}
+  .seat.turn{border-color:#ffd34d;background:rgba(255,211,77,.18)}
+  .seat.out{opacity:.45}
+  .seat .nm{font-weight:600;font-size:14px;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .seat .inf{font-size:12px;opacity:.9}
+  .mini{display:flex;align-items:center;gap:4px;font-size:13px}
+  .mini i{display:inline-block;width:14px;height:20px;border-radius:3px;border:2px solid #fff;background:repeating-linear-gradient(45deg,#4b8dff 0 3px,#2f6fe0 3px 6px)}
+  .topbar{display:flex;justify-content:flex-end;padding:6px 12px 0}
+  .pill{background:rgba(255,255,255,.18);border-radius:999px;padding:3px 10px;font-size:13px}
+  .pill.turn{background:#ffd34d;color:#1b2a4a}
+  .mid{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;position:relative;min-height:0}
+  .deckbox{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:70px;height:96px}
+  .deckbox .trumpc{position:absolute;left:14px;top:4px;transform:rotate(90deg)}
+  .deckbox .back{position:absolute;left:0;top:0}
+  .deckbox .cnt{position:absolute;left:0;top:-22px;font-size:13px;opacity:.9;width:60px;text-align:center}
+  .deckbox .tsuit{position:absolute;left:8px;top:20px;font-size:40px;opacity:.85}
+  .tablec{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 14px;max-width:calc(100% - 90px);margin-left:70px;max-height:100%;overflow:auto}
+  .pair{position:relative;width:58px;height:96px}
+  .pair .card:nth-child(2){position:absolute;left:12px;top:16px;transform:rotate(8deg)}
+  .play{display:flex;flex-direction:column;align-items:center;gap:3px}
+  .play .lbl{font-size:12px;opacity:.9}
+  .play .cs{display:flex}
+  .play .cs .card{margin-left:-22px}
+  .play .cs .card:first-child{margin-left:0}
+  .play.best .lbl{color:#ffd34d;font-weight:700}
+  .status{font-size:15px;text-align:center;padding:0 12px;min-height:20px;text-shadow:0 1px 3px rgba(0,0,0,.3)}
+  .last{font-size:12px;opacity:.85;text-align:center;padding:0 10px}
+  .actions{display:flex;gap:10px;justify-content:center;padding:6px 12px;min-height:58px;flex-wrap:wrap}
+  .actions .btn{min-width:120px}
+  .actions .btn.warn{background:#ff8a3d}
+  .actions .btn.ok{background:#22b35e}
+  .mebar{display:flex;align-items:center;gap:8px;padding:0 12px;font-weight:600}
+  .hand{display:flex;justify-content:center;padding:8px 8px calc(14px + env(safe-area-inset-bottom));min-height:120px;align-items:flex-end}
+  .hand .card{transition:transform .15s}
+  .hand .card.can{box-shadow:0 0 0 3px #ffd34d,0 4px 10px rgba(0,0,0,.35)}
+  .hand .card.sel{transform:translateY(-18px)}
+  .hand .card.dim{filter:brightness(.7)}
+  .topcard{display:flex;align-items:center;gap:18px}
+  .suitnow{font-size:44px;background:#fff;border-radius:50%;width:64px;height:64px;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 8px rgba(0,0,0,.3);color:var(--black)}
+  .suitnow.red{color:var(--red)}
+  .summary{background:rgba(255,255,255,.95);color:#14213d;border-radius:16px;padding:12px 14px;min-width:240px;font-size:14px}
+  .summary table{width:100%;border-collapse:collapse}
+  .summary td{padding:4px 6px}
+  .summary td:nth-child(n+2){text-align:right;font-weight:700}
+
+  .card{width:58px;height:84px;border-radius:9px;background:#fff;color:var(--black);position:relative;box-shadow:0 3px 8px rgba(0,0,0,.3);flex:none;font-weight:700}
+  .card.red{color:var(--red)}
+  .card .tl{position:absolute;left:5px;top:3px;font-size:15px;line-height:1.05;text-align:center}
+  .card .ct{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:30px}
+  .card.back{background:repeating-linear-gradient(45deg,#4b8dff 0 6px,#2f6fe0 6px 12px);border:3px solid #fff}
+  .card.big{width:66px;height:96px}
+
+  /* ---------- shashka ---------- */
+  #board{background:radial-gradient(circle at 50% 40%,var(--table1),var(--table2));color:#fff;align-items:center;justify-content:center}
+  #board .seat{flex-direction:row;gap:10px;margin:10px 0}
+  .grid{display:grid;grid-template-columns:repeat(8,1fr);width:min(96vw,calc(100vh - 230px));aspect-ratio:1;border-radius:10px;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.4);border:4px solid #0a2352}
+  .sq{position:relative;display:flex;align-items:center;justify-content:center}
+  .sq.l{background:var(--sq-light)}
+  .sq.d{background:var(--sq-dark)}
+  .sq.lm{box-shadow:inset 0 0 0 100px rgba(255,211,77,.35)}
+  .sq.cp{box-shadow:inset 0 0 0 100px rgba(255,80,80,.35)}
+  .sq.tgt::after{content:"";width:30%;height:30%;border-radius:50%;background:#ffd34d;opacity:.9}
+  .pc{width:78%;height:78%;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:min(5vw,26px);box-shadow:0 3px 0 rgba(0,0,0,.35),inset 0 -4px 0 rgba(0,0,0,.15)}
+  .pc.w{background:radial-gradient(circle at 35% 30%,#fff,#d9e2f2);color:#c79a00}
+  .pc.b{background:radial-gradient(circle at 35% 30%,#4a5568,#121826);color:#ffd34d}
+  .pc.can{outline:3px solid #ffd34d;outline-offset:1px}
+  .pc.selp{outline:4px solid #22e07a;outline-offset:1px}
+
+  .toast{position:fixed;left:50%;top:14px;transform:translateX(-50%) translateY(-140%);background:#14213d;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;transition:transform .25s;z-index:30;max-width:90%;text-align:center}
+  .toast.on{transform:translateX(-50%) translateY(0)}
+  .modal{position:fixed;inset:0;background:rgba(5,15,40,.55);display:none;align-items:center;justify-content:center;z-index:10}
+  .modal.on{display:flex}
+  .box{background:var(--panel);color:var(--text);border-radius:22px;padding:24px 20px;width:min(320px,88%);text-align:center;display:flex;flex-direction:column;gap:12px;box-shadow:var(--shadow)}
+  .box .bigi{font-size:52px}
+  .box h2{margin:0}
+  .suits{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .suits button{font-size:40px;background:var(--bg);border-radius:14px;padding:10px;color:var(--black)}
+  body.dark .suits button{background:#fff}
+  .suits button.red{color:var(--red)}
+</style>
+</head>
+<body>
+
+<!-- ============ MENYU ============ -->
+<div id="menu" class="screen on">
+  <h1>🎮 O'yinlar</h1>
+  <div class="tabs">
+    <button class="tab on" data-tab="cards">🃏 Kartalar</button>
+    <button class="tab" data-tab="checkers">⚫ Shashka</button>
+  </div>
+
+  <div class="section on" id="secCards">
+    <div class="games">
+      <button class="gcard sel" data-game="durak"><div class="ico">🂡</div><b>Durak</b><small>2–4 kishi</small></button>
+      <button class="gcard" data-game="bura"><div class="ico">🔥</div><b>Bura</b><small>31 ochko</small></button>
+      <button class="gcard" data-game="108"><div class="ico">💯</div><b>108</b><small>2–4 kishi</small></button>
+    </div>
+    <div class="count">
+      <span>👥 O'yinchilar soni</span>
+      <button class="chip sel" data-n="2">2</button>
+      <button class="chip" data-n="3">3</button>
+      <button class="chip" data-n="4">4</button>
+    </div>
+    <div class="modes">
+      <button class="btn" data-mode="bot">🤖 Bot bilan o'ynash</button>
+      <button class="btn ghost" data-mode="friend">👥 Do'stlar bilan o'ynash</button>
+    </div>
+    <details class="rules" data-rules="durak">
+      <summary>📖 Durak qoidalari</summary>
+      Har kimga 6 tadan karta, pastdagi ochiq karta — <b>kozir</b>. Hujumchi karta tashlaydi, chapdagi o'yinchi
+      (himoyachi) uni shu mastdagi kattaroq karta yoki kozir bilan uradi. Boshqa o'yinchilar stoldagi qiymatlardagi
+      kartalarni qo'shib tashlashi mumkin. Hammasi urilsa — <b>Bito</b>, navbat himoyachiga o'tadi.
+      Ura olmasangiz — <b>Olaman</b>. Koloda tugagach kartasi tugaganlar chiqadi, oxirida qolgan — <b>durak</b>.
+    </details>
+    <details class="rules" data-rules="bura" style="display:none">
+      <summary>📖 Bura qoidalari</summary>
+      Har kimda 3 ta karta. Ochkolar: tuz (A) 11, o'nlik 10, korol (K) 4, dama (Q) 3, valet (J) 2.
+      Yuruvchi bir xil mastdagi 1–3 ta karta tashlaydi, qolganlar navbat bilan xuddi shuncha karta beradi.
+      Stoldagi eng kuchli kombinatsiyani to'liq ursangiz (kattaroq yoki kozir) — siz yetakchisiz.
+      Oxirgi yetakchi hamma kartalarni oladi. Kim birinchi <b>31 ochko</b> to'plasa yutadi.
+      Qo'lingizda 3 ta kozir bo'lsa — <b>BURA</b>, darhol g'alaba!
+    </details>
+    <details class="rules" data-rules="108" style="display:none">
+      <summary>📖 108 qoidalari</summary>
+      Har kimga 5 tadan karta. Ochiq kartaga <b>mast yoki qiymati mos</b> karta tashlanadi.
+      <b>Dama</b> — istalgan kartaga, mastni o'zingiz tanlaysiz.<br>
+      6 — uni yopish kerak (yana karta tashlaysiz) · 7 — keyingisi 1 ta oladi ·
+      8 — keyingisi 2 ta oladi va yurmaydi · <b>K♠</b> — 4 ta oladi va yurmaydi · Tuz — keyingisi yurmaydi.<br>
+      Mos karta bo'lmasa 1 ta olasiz, baribir bo'lmasa — pas.
+      Kartasi birinchi tugagan raundni yutadi, qolganlarga qo'lidagi ochkolar yoziladi:
+      6=6, 7=7, 8=8, 9=0, 10=10, J=2, Q=3, K=4, A=11. Dama bilan tugatsangiz −20 (pika dama −40).
+      Ochko roppa-rosa <b>108</b> bo'lsa — 0 ga qaytadi, 108 dan oshsa — chiqib ketasiz. Oxirgi qolgan yutadi.
+    </details>
+  </div>
+
+  <div class="section" id="secCheckers">
+    <div class="hero"><div class="ico">⚫</div><div><b style="font-size:19px">Shashka</b><br><small>Rus shashkasi · 8×8 · 2 kishi</small></div></div>
+    <div class="modes">
+      <button class="btn" data-mode="bot">🤖 Bot bilan o'ynash</button>
+      <button class="btn ghost" data-mode="friend">👥 Do'st bilan o'ynash</button>
+    </div>
+    <details class="rules">
+      <summary>📖 Shashka qoidalari</summary>
+      Donalar faqat qora kataklarda, diagonal bo'ylab oldinga yuradi. <b>Urish majburiy</b>, oldinga ham, orqaga ham uriladi,
+      imkon bo'lsa ketma-ket urish davom etadi. Oxirgi qatorga yetgan dona <b>dama</b> 👑 bo'ladi va diagonal bo'ylab
+      istalgan masofaga yuradi. Donasi tugagan yoki yurishi qolmagan tomon yutqazadi.
+      Oqlar birinchi yuradi.
+    </details>
+  </div>
+
+  <p class="sub" style="margin-top:4px">Do'stingiz kod yubordimi?</p>
+  <div class="join">
+    <input id="codeIn" inputmode="numeric" maxlength="5" placeholder="12345">
+    <button class="btn" id="btnJoin">Kirish</button>
+  </div>
+</div>
+
+<!-- ============ KUTISH ============ -->
+<div id="wait" class="screen">
+  <h2 style="margin:0" id="waitTitle">Do'stlaringizni kutyapmiz</h2>
+  <p class="sub">Shu kodni do'stlaringizga yuboring</p>
+  <div class="code" id="waitCode">-----</div>
+  <div class="plist" id="waitList"></div>
+  <button class="btn" id="btnShare">📤 Do'stga yuborish</button>
+  <button class="btn ghost" id="btnCopy">📋 Kodni nusxalash</button>
+  <button class="btn ghost" id="btnFill">🤖 Bo'sh joylarga bot qo'yib boshlash</button>
+  <button class="btn ghost" id="btnCancel">✖ Chiqish</button>
+</div>
+
+<!-- ============ KARTA O'YINI ============ -->
+<div id="game" class="screen">
+  <div class="opps" id="opps"></div>
+  <div class="topbar"><span class="pill" id="trumpInfo"></span></div>
+  <div class="mid">
+    <div class="deckbox" id="deckBox"></div>
+    <div class="tablec" id="table"></div>
+  </div>
+  <div class="last" id="last"></div>
+  <div class="status" id="status"></div>
+  <div class="actions" id="actions"></div>
+  <div class="mebar"><span id="myName">Siz</span><span class="pill" id="myInfo"></span></div>
+  <div class="hand" id="hand"></div>
+</div>
+
+<!-- ============ SHASHKA ============ -->
+<div id="board" class="screen">
+  <div class="seat" id="bOpp"></div>
+  <div class="grid" id="grid"></div>
+  <div class="seat" id="bMe"></div>
+  <div class="status" id="bStatus"></div>
+</div>
+
+<div class="modal" id="result">
+  <div class="box">
+    <div class="bigi" id="resIco">🎉</div>
+    <h2 id="resTitle">Siz yutdingiz!</h2>
+    <div class="sub" id="resText"></div>
+    <button class="btn" id="btnAgain">🔄 Yana o'ynash</button>
+    <button class="btn ghost" id="btnMenu">🏠 Menyu</button>
+  </div>
+</div>
+<div class="modal" id="suitPick">
+  <div class="box">
+    <h2>Mastni tanlang</h2>
+    <div class="suits">
+      <button data-s="S">♠</button><button data-s="H" class="red">♥</button>
+      <button data-s="D" class="red">♦</button><button data-s="C">♣</button>
+    </div>
+    <button class="btn ghost" id="suitCancel">Bekor qilish</button>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const BOT_USERNAME = "talababot_ai";   // botingiz username'i (@ siz)
+
+const tg = window.Telegram && window.Telegram.WebApp;
+const user = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
+const NAME = user ? (user.first_name || "O'yinchi") : "O'yinchi";
+let PID = null;
+if (user) PID = "tg" + user.id;
+else {
+  try { PID = localStorage.getItem("oyin_pid"); } catch (e) {}
+  if (!PID) { PID = "g" + Math.random().toString(36).slice(2, 10); try { localStorage.setItem("oyin_pid", PID); } catch (e) {} }
+}
+if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor("#2f7cf6"); } catch (e) {} }
+const dark = tg ? tg.colorScheme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+if (dark) document.body.classList.add("dark");
+
+const $ = id => document.getElementById(id);
+const SYM = {S: "♠", H: "♥", D: "♦", C: "♣"};
+const RN = {11: "J", 12: "Q", 13: "K", 14: "A"};
+const GNAME = {durak: "Durak", bura: "Bura", "108": "108", shashka: "Shashka"};
+let ws = null, queue = [], room = null, state = null, kind = null, selected = [], shownResult = false;
+let cardGame = "durak", players = 2, path = [];
+
+// ---------------- aloqa ----------------
+function connect() {
+  ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/oyin/ws");
+  ws.onopen = () => {
+    const q = queue.splice(0);
+    if (room && !q.some(m => m.includes('"join"'))) ws.send(JSON.stringify({t: "join", code: room, pid: PID, name: NAME}));
+    q.forEach(m => ws.send(m));
+  };
+  ws.onmessage = e => handle(JSON.parse(e.data));
+  ws.onclose = () => setTimeout(connect, 1500);
+}
+function send(o) {
+  o.pid = PID; o.name = NAME;
+  const m = JSON.stringify(o);
+  if (ws && ws.readyState === 1) ws.send(m); else queue.push(m);
+}
+function act(a) { send({t: "act", action: a}); }
+function haptic(k) { try { tg && tg.HapticFeedback.impactOccurred(k || "light"); } catch (e) {} }
+
+function handle(m) {
+  if (m.t === "waiting") {
+    room = m.code; show("wait");
+    $("waitCode").textContent = m.code;
+    $("waitTitle").textContent = GNAME[m.game] + " — o'yinchilar kutilmoqda";
+    const l = $("waitList"); l.innerHTML = "";
+    for (let i = 0; i < m.size; i++) {
+      const d = document.createElement("div");
+      d.textContent = m.names[i] ? "✅ " + m.names[i] : "⏳ bo'sh joy"; if (!m.names[i]) d.className = "empty";
+      l.appendChild(d);
+    }
+    $("btnFill").style.display = m.host ? "" : "none";
+  } else if (m.t === "state") {
+    if (room !== m.code || !state || state.game !== m.state.game) { selected = []; path = []; }
+    room = m.code; kind = m.kind; state = m.state;
+    selected = selected.filter(c => (state.hand || []).includes(c));
+    if (!state.my_turn) path = [];
+    show(state.game === "shashka" ? "board" : "game");
+    render();
+  } else if (m.t === "error") {
+    toast(m.msg);
+    if (/topilmadi|to'lgan/.test(m.msg)) { room = null; show("menu"); }
+  } else if (m.t === "info") toast(m.msg);
+}
+
+// ---------------- ekranlar ----------------
+function show(id) {
+  ["menu", "wait", "game", "board"].forEach(s => $(s).classList.toggle("on", s === id));
+  if (tg) { if (id === "menu") tg.BackButton.hide(); else tg.BackButton.show(); }
+  if (id === "menu" || id === "wait") $("result").classList.remove("on");
+}
+function goMenu() { send({t: "leave"}); room = null; state = null; show("menu"); }
+if (tg) tg.BackButton.onClick(() => {
+  if (state && !state.finished && tg.showConfirm) tg.showConfirm("O'yindan chiqasizmi?", ok => ok && goMenu());
+  else goMenu();
+});
+let toastT;
+function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("on"), 2300); }
+
+// ---------------- menyu ----------------
+document.querySelectorAll(".tab").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x === b));
+  $("secCards").classList.toggle("on", b.dataset.tab === "cards");
+  $("secCheckers").classList.toggle("on", b.dataset.tab === "checkers");
+  haptic();
+});
+document.querySelectorAll(".gcard").forEach(b => b.onclick = () => {
+  cardGame = b.dataset.game;
+  document.querySelectorAll(".gcard").forEach(x => x.classList.toggle("sel", x === b));
+  document.querySelectorAll("[data-rules]").forEach(x => x.style.display = x.dataset.rules === cardGame ? "" : "none");
+  haptic();
+});
+document.querySelectorAll(".chip").forEach(b => b.onclick = () => {
+  players = +b.dataset.n;
+  document.querySelectorAll(".chip").forEach(x => x.classList.toggle("sel", x === b));
+  haptic();
+});
+document.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => {
+  const checkers = b.closest("#secCheckers");
+  state = null;
+  send({t: "create", game: checkers ? "shashka" : cardGame, size: checkers ? 2 : players, mode: b.dataset.mode});
+});
+$("btnJoin").onclick = () => {
+  const c = $("codeIn").value.replace(/\D/g, "");
+  if (c.length !== 5) return toast("5 xonali kodni kiriting");
+  room = c; state = null; send({t: "join", code: c});
+};
+$("btnCancel").onclick = goMenu;
+$("btnFill").onclick = () => send({t: "fill_bots"});
+$("btnCopy").onclick = () => {
+  try { navigator.clipboard.writeText(room); toast("Kod nusxalandi"); } catch (e) { toast("Kod: " + room); }
+};
+$("btnShare").onclick = () => {
+  const link = `https://t.me/${BOT_USERNAME}?start=play_${room}`;
+  const text = `Keling, birga o'ynaymiz! 🎮 Xona kodi: ${room}`;
+  const url = `https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(text)}`;
+  if (tg && tg.openTelegramLink) tg.openTelegramLink(url); else window.open(url, "_blank");
+};
+$("btnAgain").onclick = () => { $("result").classList.remove("on"); send({t: "rematch"}); };
+$("btnMenu").onclick = goMenu;
+
+// ---------------- kartalar ----------------
+function cardEl(c, extra) {
+  const d = document.createElement("div");
+  if (!c) { d.className = "card back " + (extra || ""); return d; }
+  const r = parseInt(c), s = c.slice(-1);
+  d.className = "card " + (s === "H" || s === "D" ? "red " : "") + (extra || "");
+  d.innerHTML = `<span class="tl">${RN[r] || r}<br>${SYM[s]}</span><span class="ct">${SYM[s]}</span>`;
+  return d;
+}
+function fitHand(el, n) {
+  const w = el.clientWidth - 16, cw = el.firstElementChild ? el.firstElementChild.offsetWidth : 58;
+  const overlap = n > 1 ? Math.min(6, (w - cw) / (n - 1) - cw) : 0;
+  [...el.children].forEach((ch, i) => ch.style.marginLeft = i ? overlap + "px" : "0");
+}
+function seatEl(p, showCount) {
+  const d = document.createElement("div");
+  d.className = "seat" + (p.turn ? " turn" : "") + (p.out ? " out" : "");
+  d.innerHTML = `<div class="nm"></div>` + (showCount ? `<div class="mini"><i></i>${p.count}</div>` : "") + `<div class="inf"></div>`;
+  d.querySelector(".nm").textContent = p.name;
+  d.querySelector(".inf").textContent = (p.out ? "chiqdi · " : "") + (p.info || "");
+  return d;
+}
+function others(s) {
+  const n = s.players.length, out = [];
+  for (let k = 1; k < n; k++) out.push(s.players[(s.seat + k) % n]);
+  return out;
+}
+function addBtn(text, cls, fn, disabled) {
+  const b = document.createElement("button");
+  b.className = "btn " + (cls || ""); b.textContent = text; b.disabled = !!disabled;
+  b.onclick = () => { haptic("medium"); fn(); };
+  $("actions").appendChild(b);
+  return b;
+}
+
+function render() {
+  const s = state;
+  if (s.game === "shashka") { renderBoard(s); checkResult(); return; }
+  const op = $("opps"); op.innerHTML = "";
+  others(s).forEach(p => op.appendChild(seatEl(p, true)));
+  const me = s.players[s.seat];
+  $("myName").textContent = me.name;
+  $("myInfo").classList.toggle("turn", s.my_turn);
+  $("table").innerHTML = ""; $("last").innerHTML = ""; $("actions").innerHTML = "";
+  // koloda
+  const db = $("deckBox"); db.innerHTML = "";
+  if (s.game === "108") {
+    if (s.deck > 0) db.appendChild(cardEl(null, "back"));
+    const cnt = document.createElement("div"); cnt.className = "cnt"; cnt.textContent = s.deck + " ta"; db.appendChild(cnt);
+    $("trumpInfo").textContent = s.out ? "Siz chiqdingiz" : "Ochko: " + s.score;
+  } else {
+    $("trumpInfo").textContent = "Kozir " + SYM[s.trump];
+    if (s.deck > 0) {
+      db.appendChild(cardEl(s.trump_card, "trumpc"));
+      if (s.deck > 1) db.appendChild(cardEl(null, "back"));
+      const cnt = document.createElement("div"); cnt.className = "cnt"; cnt.textContent = s.deck + " ta"; db.appendChild(cnt);
+    } else {
+      const t = document.createElement("div"); t.className = "tsuit"; t.textContent = SYM[s.trump]; db.appendChild(t);
+    }
+  }
+  if (s.game === "durak") renderDurak(s);
+  else if (s.game === "bura") renderBura(s);
+  else render108(s);
+  s.buttons.forEach(b => addBtn(b.label, b.cls, () => act({type: b.id})));
+  $("status").textContent = s.msg;
+  checkResult();
+}
+
+function renderDurak(s) {
+  $("myInfo").textContent = s.role;
+  s.table.forEach(p => {
+    const d = document.createElement("div"); d.className = "pair";
+    d.appendChild(cardEl(p[0])); if (p[1]) d.appendChild(cardEl(p[1]));
+    $("table").appendChild(d);
+  });
+  const h = $("hand"); h.innerHTML = "";
+  s.hand.forEach(c => {
+    const ok = s.playable.includes(c);
+    const el = cardEl(c, "big " + (ok ? "can" : "dim"));
+    el.onclick = () => { if (!ok) return toast("Bu kartani hozir tashlab bo'lmaydi"); haptic(); act({type: "play", card: c}); };
+    h.appendChild(el);
+  });
+  fitHand(h, s.hand.length);
+}
+
+function playsEl(list, bestName) {
+  const frag = document.createDocumentFragment();
+  list.forEach((p, i) => {
+    const d = document.createElement("div");
+    d.className = "play";
+    const cs = document.createElement("div"); cs.className = "cs";
+    if (p.cards) p.cards.forEach(c => cs.appendChild(cardEl(c)));
+    else for (let k = 0; k < p.n; k++) cs.appendChild(cardEl(null));
+    const lbl = document.createElement("div"); lbl.className = "lbl"; lbl.textContent = p.name + (p.cards ? "" : " · tashladi");
+    d.append(cs, lbl);
+    frag.appendChild(d);
+  });
+  return frag;
+}
+function renderBura(s) {
+  $("myInfo").textContent = s.points + " ochko";
+  $("table").appendChild(playsEl(s.plays));
+  const plays = $("table").querySelectorAll(".play");
+  let lastBeat = -1; s.plays.forEach((p, i) => { if (p.cards) lastBeat = i; });
+  if (lastBeat >= 0) plays[lastBeat].classList.add("best");
+  if (s.last && !s.plays.length) $("last").textContent = `${s.last.won ? "Siz" : s.last.winner} oldi: +${s.last.gained} ochko`;
+  if (s.my_turn) {
+    if (s.mode === "lead") {
+      const same = selected.length && selected.every(c => c.slice(-1) === selected[0].slice(-1));
+      addBtn(selected.length ? `▶️ Yurish (${selected.length})` : "Karta tanlang (1–3, bir mast)", "",
+        () => { act({type: "lead", cards: selected}); selected = []; }, !same);
+    } else {
+      addBtn(`▶️ Javob (${selected.length}/${s.need})`, "",
+        () => { act({type: "respond", cards: selected}); selected = []; }, selected.length !== s.need);
+    }
+  }
+  const h = $("hand"); h.innerHTML = "";
+  s.hand.forEach(c => {
+    const el = cardEl(c, "big " + (selected.includes(c) ? "sel " : "") + (s.my_turn ? "can" : ""));
+    el.onclick = () => {
+      if (!s.my_turn) return toast("Hozir navbat sizda emas");
+      haptic();
+      if (selected.includes(c)) selected = selected.filter(x => x !== c);
+      else {
+        const max = s.mode === "lead" ? 3 : s.need;
+        if (s.mode === "lead" && selected.length && selected[0].slice(-1) !== c.slice(-1)) selected = [];
+        if (selected.length >= max) selected.shift();
+        selected.push(c);
+      }
+      render();
+    };
+    h.appendChild(el);
+  });
+  fitHand(h, s.hand.length);
+}
+
+function render108(s) {
+  $("myInfo").textContent = s.score + " ochko";
+  const t = $("table");
+  if (s.phase === "round_end" && s.summary) {
+    const box = document.createElement("div"); box.className = "summary";
+    let html = "<b>Raund natijasi</b><table>";
+    s.summary.forEach(r => { html += `<tr><td></td><td>${r.add > 0 ? "+" : ""}${r.add}</td><td>${r.total}</td></tr><tr><td colspan=3 style="text-align:left;font-size:12px;color:#5b6b8c;padding-top:0"></td></tr>`; });
+    box.innerHTML = html + "</table>";
+    const tds = box.querySelectorAll("tr");
+    s.summary.forEach((r, i) => { tds[i * 2].firstChild.textContent = r.name; tds[i * 2 + 1].firstChild.textContent = r.note; });
+    t.appendChild(box);
+  } else {
+    const wrap = document.createElement("div"); wrap.className = "topcard";
+    wrap.appendChild(cardEl(s.top, "big"));
+    const sn = document.createElement("div");
+    sn.className = "suitnow" + (s.suit_now === "H" || s.suit_now === "D" ? " red" : "");
+    sn.textContent = SYM[s.suit_now];
+    wrap.appendChild(sn);
+    t.appendChild(wrap);
+    if (s.cover) $("last").textContent = "6 ni yopish kerak: mos karta tashlang yoki karta oling";
+  }
+  const h = $("hand"); h.innerHTML = "";
+  s.hand.forEach(c => {
+    const ok = s.playable.includes(c);
+    const el = cardEl(c, "big " + (s.my_turn ? (ok ? "can" : "dim") : ""));
+    el.onclick = () => {
+      if (!s.my_turn) return toast("Hozir navbat sizda emas");
+      if (!ok) return toast("Bu karta mos kelmaydi");
+      haptic();
+      if (parseInt(c) === 12) pickSuit(c); else act({type: "play", card: c});
+    };
+    h.appendChild(el);
+  });
+  fitHand(h, s.hand.length);
+}
+let pickCard = null;
+function pickSuit(c) { pickCard = c; $("suitPick").classList.add("on"); }
+document.querySelectorAll("#suitPick [data-s]").forEach(b => b.onclick = () => {
+  $("suitPick").classList.remove("on"); act({type: "play", card: pickCard, suit: b.dataset.s});
+});
+$("suitCancel").onclick = () => $("suitPick").classList.remove("on");
+
+// ---------------- shashka ----------------
+function renderBoard(s) {
+  const opp = s.players[1 - s.seat], me = s.players[s.seat];
+  const fill = (el, p) => {
+    el.className = "seat" + (p.turn ? " turn" : "");
+    el.innerHTML = `<span class="nm"></span><span class="inf"></span>`;
+    el.querySelector(".nm").textContent = p.name;
+    el.querySelector(".inf").textContent = `${p.info} · ${p.count} dona`;
+  };
+  fill($("bOpp"), opp); fill($("bMe"), me);
+  const flip = s.color === "b";
+  const moves = s.moves || [];
+  const eq = (a, b) => a[0] === b[0] && a[1] === b[1];
+  const prefixOk = m => path.every((p, i) => m[i] && eq(m[i], p));
+  const cand = path.length ? moves.filter(prefixOk) : moves;
+  if (path.length && !cand.length) path = [];
+  const starts = moves.map(m => m[0]);
+  const targets = path.length ? cand.filter(m => m.length > path.length).map(m => m[path.length]) : [];
+  const lastSq = s.last ? s.last.path : [], capSq = s.last ? s.last.captured : [];
+  const g = $("grid"); g.innerHTML = "";
+  for (let vr = 0; vr < 8; vr++) for (let vc = 0; vc < 8; vc++) {
+    const r = flip ? 7 - vr : vr, c = flip ? 7 - vc : vc;
+    const d = document.createElement("div");
+    const darkSq = (r + c) % 2 === 1;
+    d.className = "sq " + (darkSq ? "d" : "l");
+    if (lastSq.some(p => eq(p, [r, c]))) d.classList.add("lm");
+    if (capSq.some(p => eq(p, [r, c]))) d.classList.add("cp");
+    if (targets.some(p => eq(p, [r, c]))) d.classList.add("tgt");
+    const p = s.board[r][c];
+    if (p !== ".") {
+      const pc = document.createElement("div");
+      pc.className = "pc " + p.toLowerCase();
+      if (p === p.toUpperCase()) pc.textContent = "👑";
+      if (path.length && eq(path[path.length - 1], [r, c])) pc.classList.add("selp");
+      else if (!path.length && starts.some(q => eq(q, [r, c]))) pc.classList.add("can");
+      d.appendChild(pc);
+    }
+    d.onclick = () => tapSquare(r, c, starts, targets);
+    g.appendChild(d);
+  }
+  $("bStatus").textContent = s.my_turn ? (s.must_capture ? "Urish majburiy! ⚔️" : "Sizning navbatingiz") + " · " + s.msg : s.msg;
+}
+function tapSquare(r, c, starts, targets) {
+  const s = state;
+  if (!s.my_turn) return toast("Raqib navbati");
+  const eq = (a, b) => a[0] === b[0] && a[1] === b[1];
+  if (targets.some(p => eq(p, [r, c]))) {
+    path.push([r, c]); haptic();
+    const done = s.moves.find(m => m.length === path.length && m.every((p, i) => eq(p, path[i])));
+    if (done) { act({type: "move", path: done}); path = []; return; }
+    renderBoard(s); return;
+  }
+  if (starts.some(p => eq(p, [r, c])) && path.length <= 1) { path = [[r, c]]; haptic(); renderBoard(s); return; }
+  if (s.board[r][c] !== "." && s.board[r][c].toLowerCase() === s.color && !path.length)
+    toast(s.must_capture ? "Urish majburiy — boshqa dona bilan urish kerak" : "Bu dona yura olmaydi");
+}
+
+// ---------------- natija ----------------
+function checkResult() {
+  if (state.finished && !shownResult) { shownResult = true; setTimeout(showResult, 800); }
+  if (!state.finished) shownResult = false;
+}
+function showResult() {
+  if (!state || !state.finished) return;
+  const r = state.result, durak = state.game === "durak";
+  $("resIco").textContent = r === "win" ? "🏆" : r === "draw" ? "🤝" : (durak ? "🃏" : "😔");
+  $("resTitle").textContent = r === "win" ? "Siz yutdingiz!" : r === "draw" ? "Durang!" : (durak ? "Siz durak bo'ldingiz 😅" : "Siz yutqazdingiz");
+  $("resText").textContent = state.msg;
+  $("result").classList.add("on");
+  try { tg && tg.HapticFeedback.notificationOccurred(r === "win" ? "success" : "warning"); } catch (e) {}
+}
+addEventListener("resize", () => state && render());
+
+// ---------------- boshlash ----------------
+connect();
+const startRoom = new URLSearchParams(location.search).get("room") ||
+  ((tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param || "").match(/^play_(\d{5})$/) || [])[1];
+if (startRoom) { room = startRoom; send({t: "join", code: startRoom}); }
+</script>
+</body>
+</html>
