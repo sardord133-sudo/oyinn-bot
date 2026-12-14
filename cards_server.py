@@ -71,6 +71,9 @@ class Room:
         self.gen = 0
         self.opts = {}         # o'yin sozlamalari: hand (karta soni), target (Bura jarima chegarasi)
         self.public = True     # True — Xonalar ro'yxatida ko'rinadi, False — faqat kod bilan
+        self.level = 2         # bot darajasi: 1 oson, 2 o'rta, 3 qiyin
+        self.chat = []         # oxirgi xabarlar
+        self.voice = set()     # ovozli chatdagi o'rinlar (pid)
         self.hold = 0.0
         self.recorded = None
 
@@ -122,7 +125,8 @@ class Room:
         for seat, p in enumerate(self.seats):
             if not p["bot"]:
                 await self.send(p, {"t": "state", "code": self.code, "kind": self.kind,
-                                    "bots": bots, "gen": self.gen, "state": self.game.view(seat)})
+                                    "bots": bots, "gen": self.gen, "level": self.level,
+                                    "humans": len(self.humans()), "state": self.game.view(seat)})
 
     async def lobby(self):
         for i, p in enumerate(self.seats):
@@ -130,10 +134,52 @@ class Room:
                                 "opts": self.opts, "public": self.public,
                                 "names": [x["name"] for x in self.seats], "host": i == 0})
 
+    async def voice_update(self):
+        members = [{"pid": p["pid"], "name": p["name"]} for p in self.seats
+                   if p["pid"] in self.voice and p.get("ws") is not None and not p["ws"].closed]
+        self.voice = {m["pid"] for m in members}
+        for p in self.seats:
+            await self.send(p, {"t": "voice", "me": p["pid"], "members": members})
+
     async def notify_others(self, me, text):
         for p in self.seats:
             if p is not me:
                 await self.send(p, {"t": "info", "msg": text})
+
+
+LEVEL_RANDOM = {1: 0.5, 2: 0.15, 3: 0.0}     # bot darajasi: tasodifiy yurish ehtimoli
+SHASHKA_DEPTH = {1: 2, 2: 3, 3: 5}
+
+
+def _random_action(g, seat):
+    """Darajasi past bot uchun: istalgan to'g'ri yurishdan bittasi."""
+    v = g.view(seat)
+    kind = v.get("game")
+    if kind == "shashka":
+        mv = v.get("moves") or []
+        return {"type": "move", "path": random.choice(mv)} if mv else None
+    if kind == "bura":
+        if not v.get("my_turn"):
+            return None
+        h = v["hand"]
+        if v["mode"] == "lead":
+            return {"type": "lead", "cards": [random.choice(h)]}
+        return {"type": "respond", "cards": random.sample(h, v["need"])}
+    acts = [{"type": b["id"]} for b in v.get("buttons", []) if b["id"] != "next"]
+    for c in v.get("playable", []):
+        acts.append({"type": "play", "card": c, "suit": random.choice("SHDC")})
+    return random.choice(acts) if acts else None
+
+
+def _bot_move(g, seat, level):
+    if g.kind == "shashka":
+        if level == 1 and random.random() < 0.35:
+            return _random_action(g, seat)
+        return g.bot_action(seat, depth=SHASHKA_DEPTH.get(level, 3))
+    smart = g.bot_action(seat)
+    if smart is not None and random.random() < LEVEL_RANDOM.get(level, 0.15):
+        return _random_action(g, seat) or smart
+    return smart
 
 
 async def _run_bots(room):
@@ -147,7 +193,7 @@ async def _run_bots(room):
             for seat, p in enumerate(room.seats):
                 if not p["bot"]:
                     continue
-                a = g.bot_action(seat)
+                a = await asyncio.to_thread(_bot_move, g, seat, room.level)
                 if a is None:
                     continue
                 try:
@@ -185,6 +231,7 @@ async def ws_handler(request):
     await ws.prepare(request)
     room, me = None, None
     user = None          # tekshirilgan Telegram foydalanuvchisi
+    last_chat = 0.0
 
     async for msg in ws:
         if msg.type != WSMsgType.TEXT:
@@ -211,6 +258,38 @@ async def ws_handler(request):
                     await ws.send_json({"t": "me", "auth": True, "stats": await stats.me(u["id"])})
                 else:
                     await ws.send_json({"t": "me", "auth": False, "stats": None})
+                continue
+
+            if t == "chat":
+                if not room or me not in room.seats:
+                    continue
+                text = " ".join(str(data.get("text") or "").split())[:200]
+                if not text or time.time() - last_chat < 0.7:
+                    continue
+                last_chat = time.time()
+                item = {"name": me["name"], "seat": room.seats.index(me), "text": text, "ts": int(time.time())}
+                room.chat = (room.chat + [item])[-40:]
+                for p in room.seats:
+                    await room.send(p, {"t": "chat", **item, "mine": p is me})
+                continue
+
+            if t == "voice":
+                if not room or me not in room.seats:
+                    continue
+                if data.get("on"):
+                    room.voice.add(me["pid"])
+                else:
+                    room.voice.discard(me["pid"])
+                await room.voice_update()
+                continue
+
+            if t == "rtc":                       # WebRTC signal: faqat shu xonadagi o'yinchiga uzatiladi
+                if not room or me not in room.seats:
+                    continue
+                target = next((p for p in room.seats if p["pid"] == data.get("to") and not p["bot"]), None)
+                if target and me["pid"] in room.voice:
+                    await room.send(target, {"t": "rtc", "from": me["pid"], "name": me["name"],
+                                             "data": data.get("data")})
                 continue
 
             if t == "me":
@@ -260,6 +339,10 @@ async def ws_handler(request):
                             v = allowed[0] if key == "target" else allowed[-1]
                         room.opts[key] = v if v in allowed else (allowed[0] if key == "target" else allowed[-1])
                 room.public = data.get("public", True) is not False
+                try:
+                    room.level = max(1, min(3, int(data.get("level") or 2)))
+                except (TypeError, ValueError):
+                    room.level = 2
                 rooms[room.code] = room
                 me = {"pid": pid, "name": name, "ws": ws, "bot": False, "uid": uid}
                 room.seats.append(me)
@@ -289,6 +372,8 @@ async def ws_handler(request):
                     room = r
                     await r.notify_others(me, f"{name} qo'shildi")
                 room.touched = time.time()
+                await ws.send_json({"t": "chat_hist", "list": room.chat})
+                await room.voice_update()
                 if room.game:
                     await room.broadcast()
                     _kick_bots(room)
@@ -320,6 +405,9 @@ async def ws_handler(request):
                     await _begin(room)
 
             elif t == "leave":
+                if room and me in room.seats and me["pid"] in room.voice:
+                    room.voice.discard(me["pid"])
+                    await room.voice_update()
                 if room and me in room.seats:
                     if room.game is None:
                         room.seats.remove(me)
@@ -344,6 +432,9 @@ async def ws_handler(request):
 
     if room and me and me.get("ws") is ws:
         me["ws"] = None
+        if me["pid"] in room.voice:
+            room.voice.discard(me["pid"])
+            await room.voice_update()
         if room.game and not room.game.finished:
             await room.notify_others(me, f"{me['name']} uzildi, kutyapmiz…")
     return ws
@@ -356,6 +447,11 @@ async def page(request):
     html = PAGE.read_text(encoding="utf-8")
     if BOT_USERNAME:
         html = html.replace('const BOT_USERNAME = "talababot_ai";', f'const BOT_USERNAME = "{BOT_USERNAME}";')
+    turn = os.getenv("TURN_URL", "").strip()
+    if turn:      # ixtiyoriy TURN-server (mobil internetda ovoz ulanishi uchun)
+        ice = {"urls": [u.strip() for u in turn.split(",") if u.strip()],
+               "username": os.getenv("TURN_USER", ""), "credential": os.getenv("TURN_PASS", "")}
+        html = html.replace("const ICE_EXTRA = null;", "const ICE_EXTRA = " + json.dumps(ice) + ";")
     return web.Response(text=html, content_type="text/html", headers={"Cache-Control": "no-cache"})
 
 
