@@ -350,6 +350,22 @@
       linear-gradient(160deg,#2f5fa8,#1c3d74);
     box-shadow:inset 0 0 0 2px #1c3d74,inset 0 0 0 4px rgba(255,255,255,.35),0 2px 3px rgba(0,0,0,.18),0 6px 12px rgba(0,0,0,.22)}
   .card.fly{position:fixed;z-index:50;pointer-events:none;margin:0}
+  .card.tiny{width:30px;height:43px;border-radius:4px;margin-left:-11px}
+  .card.tiny:first-child{margin-left:0}
+  .card.tiny .pips,.card.tiny .face,.card.tiny .ace,.card.tiny .ix.br{display:none}
+  .card.tiny .ix.tl{font-size:12px;left:3px;top:3px;width:auto}
+  .card.tiny .ix.tl small{font-size:11px}
+  .reveal{background:#fffdf6;color:#2b2118;border-radius:6px;padding:10px 12px;width:min(340px,92vw);max-height:100%;overflow:auto;box-shadow:0 6px 16px rgba(0,0,0,.4);transform:rotate(-.6deg)}
+  .reveal .rt{font-family:var(--disp);font-weight:900;font-size:16px;margin-bottom:4px}
+  .reveal .rw{padding:5px 0;border-top:1px dashed #d8c8aa}
+  .reveal .rw:first-of-type{border-top:0}
+  .reveal .rh{display:flex;justify-content:space-between;font-family:var(--disp);font-weight:800;font-size:14px}
+  .reveal .rh b{font-size:17px;color:#2f6fb3;min-width:30px;text-align:right}
+  .reveal .rc{display:flex;flex-wrap:wrap;row-gap:4px;margin-top:3px;min-height:43px;position:relative}
+  .reveal .rw.best .rh b{color:#2e9e5b}
+  .plus{position:absolute;font-family:var(--disp);font-weight:900;color:#2e9e5b;font-size:14px;pointer-events:none;animation:plus 1s ease-out forwards}
+  @keyframes plus{from{transform:translateY(0);opacity:1}to{transform:translateY(-26px);opacity:0}}
+  .trickwin{font-family:var(--disp);font-weight:800;font-size:14px;background:rgba(25,17,10,.8);padding:3px 10px;border-radius:4px;margin-top:6px;color:var(--gold)}
 
   /* ---------- shashka ---------- */
   #board{align-items:center}
@@ -760,9 +776,13 @@ function handle(m) {
     if (!state.my_turn) path = [];
     show(state.game === "shashka" ? "board" : "game");
     clearTimeout(renderTimer);
+    const lastN = state.last && state.last.n;
+    const newTrick = !newGame && state.game === "bura" && lastN && lastN !== seenTrick;
+    if (state.game === "bura") seenTrick = lastN || seenTrick;
+    const prevSnap = snapPrev;
     if (newGame) { shownResult = false; animUntil = Infinity; render(); if (state.game !== "shashka") dealAnim(); else animUntil = 0; }
-    else if (Date.now() < animUntil) renderTimer = setTimeout(() => { render(); refillAnim(); }, animUntil - Date.now());
-    else { render(); refillAnim(); }
+    else if (newTrick) queueAnim(() => trickAnim(prevSnap));
+    else queueAnim(() => { render(); refillAnim(prevSnap); });
     snapState();
   } else if (m.t === "error") {
     toast(m.msg);
@@ -1185,7 +1205,8 @@ function render() {
   if (s.game === "durak") renderDurak(s);
   else if (s.game === "bura") renderBura(s);
   else render108(s);
-  s.buttons.forEach(b => addBtn(b.label, b.cls, () => act({type: b.id})));
+  const counting = s.game === "bura" && (s.phase === "hand_end" || s.finished) && s.reveal && !revealDone;
+  if (!counting) s.buttons.forEach(b => addBtn(b.label, b.cls, () => act({type: b.id})));
   $("status").textContent = s.msg;
   renderBoardScore(s.phase === "hand_end" || s.phase === "round_end" ? null : s.board);
   markVoiceSeats();
@@ -1295,8 +1316,9 @@ function cheapest(hand, k, tr) {
 function renderBura(s) {
 
   $("myInfo").textContent = s.target ? `${s.hand_no}-qo'l` : (s.finished && s.points !== null ? s.points + " ochko" : (s.my_turn ? "Navbat sizda" : ""));
-  if (s.phase === "hand_end" && s.summary) {
-    $("table").appendChild(renderSummary(`${s.hand_no}-qo'l natijasi · jarima`, s.summary));
+  if ((s.phase === "hand_end" || s.finished) && s.reveal) {
+    $("table").appendChild(revealBox(s));
+
   }
   $("table").appendChild(playsEl(s.plays));
   const plays = $("table").querySelectorAll(".play");
@@ -1383,15 +1405,27 @@ document.querySelectorAll("#suitPick [data-s]").forEach(b => b.onclick = () => {
 $("suitCancel").onclick = () => $("suitPick").classList.remove("on");
 
 // ---------- koloddan karta olinganda: dona-dona suzib tarqatish ----------
-let snap = null, snapPrev = null;
+let snap = null, snapPrev = null, seenTrick = null, animQueue = [], animBusy = false;
+// animatsiyalar ketma-ket bajariladi: bittasi tugamaguncha keyingisi boshlanmaydi
+function queueAnim(fn) { animQueue.push(fn); pumpAnim(); }
+function pumpAnim() {
+  if (animBusy) return;
+  const wait = animUntil - Date.now();
+  if (wait > 0) { animBusy = true; setTimeout(() => { animBusy = false; pumpAnim(); }, wait); return; }
+  const fn = animQueue.shift();
+  if (!fn) return;
+  // navbatda bir nechta oddiy yangilanish bo'lsa — eng oxirgisi yetarli
+  fn();
+  if (animQueue.length) pumpAnim();
+}
 function snapState() {
   const s = state;
   if (!s || s.game === "shashka") { snap = null; return; }
   snap = {gen: lastGen, deck: s.deck, hand: new Set(s.hand || []),
           counts: Object.fromEntries(s.players.map((p, i) => [i, p.count]))};
 }
-function refillAnim() {
-  const s = state, prev = snapPrev;
+function refillAnim(prev) {
+  const s = state;
   if (!s || !prev || s.game === "shashka" || prev.gen !== lastGen || s.deck >= prev.deck) return;
   let total = prev.deck - s.deck;
   const deck = $("deckBox").getBoundingClientRect();
@@ -1426,6 +1460,105 @@ function refillAnim() {
     };
   });
   animUntil = Date.now() + targets.length * STEP + DUR + 100;
+}
+
+// ---------- Bura: yurish yakuni — kartalar stolda turib, so'ng yutgan tomonga suzadi ----------
+function trickAnim(prev) {
+  const s = state, L = s.last;
+  render();
+  // yangi olingan kartalar hozircha yashirin (keyin kolodadan suzib keladi)
+  if (prev) [...$("hand").children].forEach(el => { if (el.dataset.card && !prev.hand.has(el.dataset.card)) el.style.visibility = "hidden"; });
+  const tb = $("table"); tb.innerHTML = "";
+  tb.appendChild(playsEl(L.plays));
+  const plays = tb.querySelectorAll(".play");
+  let lastBeat = -1; L.plays.forEach((p, i) => { if (p.cards) lastBeat = i; });
+  if (lastBeat >= 0) plays[lastBeat].classList.add("best");
+  const w = document.createElement("div"); w.className = "trickwin";
+  w.textContent = (L.won ? "Siz" : L.winner.replace(/^🤖\s*/, "")) + " oldi";
+  $("last").innerHTML = ""; $("last").appendChild(w);
+  prevTable = new Set([...tb.querySelectorAll(".card")].map(c => c.dataset.card).filter(Boolean));
+  $("actions").innerHTML = "";
+  const SHOW = 1500, DUR = 1000, STEP = 90;
+  const cards = [...tb.querySelectorAll(".card")];
+  animUntil = Date.now() + SHOW + cards.length * STEP + DUR + 150;
+  setTimeout(() => {
+    const target = L.winner_seat === s.seat ? $("myPile").getBoundingClientRect().width ? $("myPile") : $("myName") : seatEls[L.winner_seat];
+    const tr = (target || $("opps")).getBoundingClientRect();
+    cards.forEach((el, i) => {
+      const r = el.getBoundingClientRect();
+      const dx = tr.left + tr.width / 2 - (r.left + r.width / 2), dy = tr.top + tr.height / 2 - (r.top + r.height / 2);
+      el.animate([
+        {transform: "translate(0,0) rotate(0) scale(1)", opacity: 1},
+        {transform: `translate(${dx}px,${dy}px) rotate(${i % 2 ? 14 : -10}deg) scale(.35)`, opacity: .2},
+      ], {duration: DUR, delay: i * STEP, easing: "cubic-bezier(.45,.05,.3,1)", fill: "forwards"});
+    });
+    setTimeout(() => { haptic("light"); render(); refillAnim(prev); }, cards.length * STEP + DUR + 60);
+  }, SHOW);
+}
+
+// ---------- Bura: qo'l oxirida yig'ilgan kartalarni ochib sanash ----------
+let revealKey = null, revealEl = null, revealDone = false;
+function revealBox(s) {
+  const key = (lastGen || "") + ":" + s.hand_no;
+  if (revealKey === key && revealEl) return revealEl;
+  revealKey = key; revealDone = false;
+  const box = document.createElement("div"); box.className = "reveal pop";
+  const t = document.createElement("div"); t.className = "rt"; t.textContent = `${s.hand_no}-qo'l: ochkolarni sanaymiz`;
+  box.appendChild(t);
+  const rows = s.reveal.map(r => {
+    const rw = document.createElement("div"); rw.className = "rw";
+    const rh = document.createElement("div"); rh.className = "rh";
+    const nm = document.createElement("span"); nm.textContent = r.seat === s.seat ? "Siz" : r.name.replace(/^🤖\s*/, "");
+    const sc = document.createElement("b"); sc.textContent = "0";
+    rh.append(nm, sc);
+    const rc = document.createElement("div"); rc.className = "rc";
+    rw.append(rh, rc); box.appendChild(rw);
+    return {r, rw, sc, rc, sum: 0};
+  });
+  revealEl = box;
+  const top = Math.max(...s.reveal.map(r => r.points));
+  const PTS = {14: 11, 10: 10, 13: 4, 12: 3, 11: 2};
+  const STEP = 150;
+  let delay = 400;
+  rows.forEach(row => {
+    if (!row.r.cards.length) {
+      setTimeout(() => { const e = document.createElement("span"); e.style.cssText = "font-size:13px;color:#9b8a70"; e.textContent = "karta olmadi"; row.rc.appendChild(e); }, delay);
+      delay += 300;
+    }
+    row.r.cards.forEach(c => {
+      setTimeout(() => {
+        const el = cardEl(c, "tiny"); row.rc.appendChild(el);
+        el.animate([{transform: "rotateY(90deg) scale(1.3)"}, {transform: "rotateY(0) scale(1)"}], {duration: 260, easing: "ease-out"});
+        const v = PTS[parseInt(c)] || 0;
+        if (v) {
+          row.sum += v; row.sc.textContent = row.sum;
+          row.sc.animate([{transform: "scale(1.5)"}, {transform: "scale(1)"}], {duration: 300});
+          const pl = document.createElement("span"); pl.className = "plus"; pl.textContent = "+" + v;
+          pl.style.left = (el.offsetLeft + 4) + "px"; pl.style.top = "0px"; row.rc.appendChild(pl);
+          setTimeout(() => pl.remove(), 1000);
+        }
+      }, delay);
+      delay += STEP;
+    });
+    setTimeout(() => { if (row.r.points === top) row.rw.classList.add("best"); }, delay);
+    delay += 350;
+  });
+  setTimeout(() => {
+    revealDone = true;
+    if (state && state.game === "bura" && state.summary) {
+      rows.forEach((row, i) => {
+        const sm = state.summary[i]; if (!sm) return;
+        const pen = document.createElement("div");
+        pen.style.cssText = "font-size:12.5px;font-family:var(--disp);font-weight:800;margin-top:2px;color:" + (sm.add ? "#c4142c" : "#2e9e5b");
+        pen.textContent = sm.add ? `Jarima +${sm.add} → jami ${sm.total}` : `Qo'lni yutdi · jarima ${sm.total}`;
+        row.rw.appendChild(pen);
+        pen.animate([{opacity: 0, transform: "translateX(-8px)"}, {opacity: 1, transform: "none"}], {duration: 350});
+      });
+    }
+    render();
+  }, delay + 200);
+  animUntil = Date.now() + delay + 300;
+  return box;
 }
 
 // ---------- karta tarqatish animatsiyasi ----------
@@ -1536,7 +1669,8 @@ function tapSquare(r, c, starts, targets) {
 
 // ---------- natija ----------
 function checkResult() {
-  if (state.finished && !shownResult) { shownResult = true; setTimeout(showResult, 800); }
+  if (state.game === "bura" && state.finished && state.reveal && !revealDone) return;   // avval sanash tugasin
+  if (state.finished && !shownResult) { shownResult = true; setTimeout(showResult, state.game === "bura" ? 1800 : 800); }
   if (!state.finished) shownResult = false;
 }
 function showResult() {

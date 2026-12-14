@@ -31,6 +31,7 @@ PAGE = next((p for p in (_HERE / "oyin.html", _HERE / "webapp" / "oyin.html") if
             _HERE / "oyin.html")
 BASE_URL = os.getenv("BASE_URL", "").strip().rstrip("/")
 BOT_DELAY = 1.3          # bot har yurishdan oldin shuncha soniya "o'ylaydi" (animatsiya ulgursin)
+TRICK_PAUSE = 3.4       # Bura: yurish yakunlangach kartalar g'olibga suzib borguncha kutish
 ROOM_TTL = 30 * 60       # hech kim ulanmagan xona 30 daqiqadan keyin o'chadi
 
 GAMES = dict(cards.GAMES, shashka=Shashka)
@@ -197,7 +198,10 @@ async def _run_bots(room):
                 if a is None:
                     continue
                 try:
+                    tn = getattr(g, "trick_no", None)
                     g.act(seat, a)
+                    if tn is not None and getattr(g, "trick_no", None) != tn:
+                        room.hold = time.time() + TRICK_PAUSE
                     moved = True
                     break
                 except GameError as e:
@@ -394,7 +398,10 @@ async def ws_handler(request):
                 seat = room.seats.index(me)
                 action = data.get("action") or {}
                 async with room.lock:
+                    tn = getattr(room.game, "trick_no", None)
                     room.game.act(seat, action)
+                    if tn is not None and getattr(room.game, "trick_no", None) != tn:
+                        room.hold = time.time() + TRICK_PAUSE      # olingan kartalar suzib borishini kutish
                 if action.get("type") == "next":          # yangi qo'l — tarqatish animatsiyasi
                     room.hold = time.time() + 1.2 + 0.2 * room.size * room.opts.get("hand", 3)
                 await room.broadcast()

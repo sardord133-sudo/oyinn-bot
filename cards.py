@@ -351,6 +351,8 @@ class Bura:
             self._refill(s)
         self.points = [0] * self.n
         self.taken = [0] * self.n      # olingan kartalar (faqat taxlam ko'rinadi, soni emas)
+        self.taken_cards = [[] for _ in range(self.n)]   # qo'l oxirida ochib sanash uchun
+        self.trick_no = 0
         self.plays = []          # [{"seat", "cards", "beat"}]
         self.best = None
         self.last = None
@@ -480,6 +482,8 @@ class Bura:
         gained = sum(bpts(c) for p in self.plays for c in p["cards"])
         self.points[w] += gained
         self.taken[w] += sum(len(p["cards"]) for p in self.plays)
+        self.taken_cards[w] += [c for p in self.plays for c in p["cards"]]
+        self.trick_no += 1
         self.last = {"plays": self.plays, "winner": w, "gained": gained}
         self.msg = f"{self.names[w]} kartalarni oldi"
         self.plays, self.best = [], None
@@ -513,8 +517,8 @@ class Bura:
         last = None
         if self.last:
             last = {"plays": self._plays_view(self.last["plays"]),
-                    "winner": self.names[self.last["winner"]],
-                    "won": self.last["winner"] == seat}
+                    "winner": self.names[self.last["winner"]], "winner_seat": self.last["winner"],
+                    "won": self.last["winner"] == seat, "n": f"{self.hand_no}.{self.trick_no}"}
         return {
             "game": "bura", "seat": seat, "players": players,
             "hand": sort_hand(self.hands[seat], self.trump),
@@ -527,6 +531,8 @@ class Bura:
             "points": self.points[seat] if fin else None, "pile": pile[seat], "last": last,
             "phase": self.phase, "summary": self.summary, "target": self.target,
             "pen": self.pen[seat], "hand_no": self.hand_no,
+            "reveal": [{"name": self.names[s], "seat": s, "cards": self.taken_cards[s], "points": self.points[s]}
+                       for s in range(self.n)] if fin else None,
             "board": {"title": f"Jarima · {self.target} gacha", "rows": [
                 {"name": self.names[s], "val": self.pen[s], "me": s == seat} for s in range(self.n)]} if self.target else None,
             "msg": self.msg, "finished": self.finished,
