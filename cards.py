@@ -316,7 +316,7 @@ class Bura:
     Ochkolar: tuz 11, o'nlik 10, korol 4, dama 3, valet 2.
     Yuruvchi bir mastdagi 1–3 karta tashlaydi; har bir keyingi o'yinchi shuncha karta beradi.
     Hozirgi eng kuchli kombinatsiyani to'liq ursa — u yetakchi bo'ladi. Oxirgi yetakchi hammasini oladi.
-    Qo'lida 3 ta kozir bo'lsa — BURA, qo'lni darhol yutadi.
+    Qo'lidagi hamma karta kozir bo'lsa (4 yoki 6 ta) — BURA, qo'lni darhol yutadi.
     Partiya (target 12 yoki 16): har qo'ldan keyin yutqazganlarga jarima —
       +1, bitta ham karta olmagan bo'lsa +2, BURA chiqqan bo'lsa hammaga +2.
       Jarimasi chegaraga yetgan o'yinchi bo'lsa partiya tugaydi: eng kam jarimali yutadi.
@@ -324,8 +324,10 @@ class Bura:
     kind = "bura"
     MIN, MAX = 2, 4
     TARGETS = (12, 16, 0)
+    HANDS = (4, 6)
 
-    def __init__(self, names, target=12, **_):
+    def __init__(self, names, target=12, hand=4, **_):
+        self.hand = hand if hand in self.HANDS else 4
         self.names = list(names)
         self.n = len(names)
         self.target = target if target in self.TARGETS else 12
@@ -362,7 +364,7 @@ class Bura:
 
     def _refill(self, seat):
         h = self.hands[seat]
-        while len(h) < 3 and self.deck:
+        while len(h) < self.hand and self.deck:
             h.append(self.deck.pop())
 
     @property
@@ -409,8 +411,8 @@ class Bura:
     def _check_bura(self):
         for s in self._order(self.leader):
             h = self.hands[s]
-            if len(h) == 3 and all(suit(c) == self.trump for c in h):
-                self._win(s, f"BURA! 🔥 {self.names[s]}da 3 ta kozir", bura=True)
+            if len(h) == self.hand and all(suit(c) == self.trump for c in h):
+                self._win(s, f"BURA! 🔥 {self.names[s]}da {self.hand} ta kozir", bura=True)
                 return
 
     def _beats_all(self, lead, resp):
@@ -435,8 +437,8 @@ class Bura:
         if t == "lead":
             if self.plays:
                 raise GameError("Hozir javob berish kerak")
-            if not 1 <= len(cards) <= 3:
-                raise GameError("1 tadan 3 tagacha karta tanlang")
+            if not 1 <= len(cards) <= self.hand:
+                raise GameError(f"1 tadan {self.hand} tagacha karta tanlang")
             if len({suit(c) for c in cards}) != 1:
                 raise GameError("Kartalar bir xil mastda bo'lishi kerak")
             if len(cards) > min(len(self.hands[s]) for s in range(self.n) if s != seat):

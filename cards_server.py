@@ -221,7 +221,7 @@ def _kick_bots(room):
 async def _begin(room):
     room.start()
     # kartalar tarqatilayotganda botlar kutib turadi
-    room.hold = time.time() + (1.2 + 0.15 * room.size * room.opts.get("hand", 3) if room.kind != "shashka" else 0.5)
+    room.hold = time.time() + (1.2 + 0.2 * room.size * room.opts.get("hand", 3) if room.kind != "shashka" else 0.5)
     await room.broadcast()
     _kick_bots(room)
 
@@ -396,7 +396,7 @@ async def ws_handler(request):
                 async with room.lock:
                     room.game.act(seat, action)
                 if action.get("type") == "next":          # yangi qo'l — tarqatish animatsiyasi
-                    room.hold = time.time() + 1.2 + 0.15 * room.size * room.opts.get("hand", 3)
+                    room.hold = time.time() + 1.2 + 0.2 * room.size * room.opts.get("hand", 3)
                 await room.broadcast()
                 _kick_bots(room)
 
