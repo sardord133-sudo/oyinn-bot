@@ -217,6 +217,17 @@
   .deckbox .cnt{position:absolute;left:0;top:-22px;font-size:13px;opacity:.9;width:60px;text-align:center}
   .deckbox .tsuit{position:absolute;left:8px;top:20px;font-size:40px;opacity:.85}
   .tablec{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 14px;max-width:calc(100% - 90px);margin-left:70px;max-height:100%;overflow:auto}
+  .mid.hasboard .tablec{max-width:calc(100% - 190px);margin-left:-10px}
+  .scoreboard{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:104px;background:rgba(5,20,60,.35);border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:8px 8px 6px;backdrop-filter:blur(4px);font-size:12.5px}
+  .scoreboard .tt{font-size:10.5px;opacity:.8;font-weight:800;margin-bottom:4px;text-transform:uppercase;letter-spacing:.3px}
+  .scoreboard .r{display:flex;justify-content:space-between;align-items:center;gap:4px;padding:3px 0;border-top:1px solid rgba(255,255,255,.1)}
+  .scoreboard .r:first-of-type{border-top:0}
+  .scoreboard .r span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:62px}
+  .scoreboard .r b{font-weight:900;font-size:14px;display:inline-block}
+  .scoreboard .r.me{color:var(--gold)}
+  .scoreboard .r.out{opacity:.45;text-decoration:line-through}
+  .scoreboard .r.up b{animation:bump .6s}
+  @keyframes bump{40%{transform:scale(1.5);color:#ff7a7a}}
   .pair{position:relative;width:58px;height:96px}
   .pair .card:nth-child(2){position:absolute;left:12px;top:16px;transform:rotate(8deg)}
   .play{display:flex;flex-direction:column;align-items:center;gap:3px}
@@ -430,9 +441,10 @@
 <div id="game" class="screen">
   <div class="opps" id="opps"></div>
   <div class="topbar"><span class="pill" id="trumpInfo"></span></div>
-  <div class="mid">
+  <div class="mid" id="midArea">
     <div class="deckbox" id="deckBox"></div>
     <div class="tablec" id="table"></div>
+    <div class="scoreboard" id="scoreBoard" style="display:none"></div>
   </div>
   <div class="last" id="last"></div>
   <div class="status" id="status"></div>
@@ -635,7 +647,7 @@ function handle(m) {
     if (!state.my_turn) path = [];
     show(state.game === "shashka" ? "board" : "game");
     clearTimeout(renderTimer);
-    if (newGame) { shownResult = false; render(); if (state.game !== "shashka") dealAnim(); }
+    if (newGame) { shownResult = false; animUntil = Infinity; render(); if (state.game !== "shashka") dealAnim(); else animUntil = 0; }
     else if (Date.now() < animUntil) renderTimer = setTimeout(render, animUntil - Date.now());
     else render();
   } else if (m.t === "error") {
@@ -921,6 +933,7 @@ function cardEl(c, extra) {
     mid = `<div class="face"><i>${sym}</i><b>${lab}</b><em>${FACE[r]}</em></div>`;
   }
   d.innerHTML = `<span class="ix tl">${lab}<small>${sym}</small></span>${mid}<span class="ix br">${lab}<small>${sym}</small></span>`;
+  d.dataset.card = c;
   return d;
 }
 function fitHand(el, n) {
@@ -976,7 +989,7 @@ function render() {
   if (s.game === "108") {
     if (s.deck > 0) db.appendChild(cardEl(null, "back"));
     const cnt = document.createElement("div"); cnt.className = "cnt"; cnt.textContent = s.deck + " ta"; db.appendChild(cnt);
-    $("trumpInfo").textContent = s.out ? "Siz chiqdingiz" : "Ochko: " + s.score;
+    $("trumpInfo").textContent = s.out ? "Siz chiqdingiz" : "";
   } else {
     $("trumpInfo").textContent = "Kozir " + SYM[s.trump];
     if (s.deck > 0) {
@@ -992,8 +1005,55 @@ function render() {
   else render108(s);
   s.buttons.forEach(b => addBtn(b.label, b.cls, () => act({type: b.id})));
   $("status").textContent = s.msg;
+  renderBoardScore(s.phase === "hand_end" || s.phase === "round_end" ? null : s.board);
+  flyInTable();
   checkResult();
 }
+
+// ---------- chetdagi hisob jadvali ----------
+let prevBoard = {};
+function renderBoardScore(b) {
+  const el = $("scoreBoard");
+  $("midArea").classList.toggle("hasboard", !!b);
+  if (!b) { el.style.display = "none"; return; }
+  el.style.display = ""; el.innerHTML = "";
+  const tt = document.createElement("div"); tt.className = "tt"; tt.textContent = b.title; el.appendChild(tt);
+  const now = {};
+  b.rows.forEach(r => {
+    const d = document.createElement("div");
+    d.className = "r" + (r.me ? " me" : "") + (r.out ? " out" : "");
+    if (prevBoard[r.name] !== undefined && prevBoard[r.name] !== r.val) d.classList.add("up");
+    const n = document.createElement("span"); n.textContent = r.me ? "Siz" : r.name.replace(/^🤖\s*/, "");
+    const v = document.createElement("b"); v.textContent = r.val;
+    d.append(n, v); el.appendChild(d); now[r.name] = r.val;
+  });
+  prevBoard = now;
+}
+
+// ---------- stolga tushgan kartalar sekin suzib keladi ----------
+let prevTable = new Set(), lastPlayRect = null;
+function flyInTable() {
+  const cards = [...$("table").querySelectorAll(".card")];
+  const now = new Set();
+  const oppBox = $("opps").getBoundingClientRect();
+  cards.forEach(el => {
+    const key = el.dataset.card || "";
+    if (key) now.add(key);
+    if (!key || prevTable.has(key) || Date.now() < animUntil) return;
+    const r = el.getBoundingClientRect();
+    const from = lastPlayRect && lastPlayRect.card === key ? lastPlayRect
+      : {left: oppBox.left + oppBox.width / 2 - r.width / 2, top: oppBox.bottom - 40};
+    el.animate([
+      {transform: `translate(${from.left - r.left}px, ${from.top - r.top}px) rotate(-8deg) scale(1.05)`, opacity: .6},
+      {transform: "translate(0,0) rotate(0) scale(1)", opacity: 1},
+    ], {duration: 650, easing: "cubic-bezier(.2,.75,.25,1)"});
+  });
+  prevTable = now;
+}
+document.addEventListener("click", e => {
+  const c = e.target.closest("#hand .card");
+  if (c) { const r = c.getBoundingClientRect(); lastPlayRect = {left: r.left, top: r.top, card: c.dataset.card}; }
+}, true);
 
 function renderDurak(s) {
   $("myInfo").textContent = s.role;
@@ -1037,8 +1097,16 @@ function renderSummary(title, rows) {
   box.append(cap, tb);
   return box;
 }
+const BP = {14: 11, 10: 10, 13: 4, 12: 3, 11: 2};
+function beats(a, d, tr) { return d.slice(-1) === a.slice(-1) ? parseInt(d) > parseInt(a) : d.slice(-1) === tr; }
+function perms(a) { return a.length <= 1 ? [a] : a.flatMap((x, i) => perms([...a.slice(0, i), ...a.slice(i + 1)]).map(p => [x, ...p])); }
+function beatsAll(lead, resp, tr) { return lead.length === resp.length && perms(resp).some(p => p.every((d, i) => beats(lead[i], d, tr))); }
+function combos(a, k) { if (!k) return [[]]; if (a.length < k) return []; const [h, ...t] = a; return [...combos(t, k - 1).map(c => [h, ...c]), ...combos(t, k)]; }
+function cheapest(hand, k, tr) {
+  return [...hand].sort((x, y) => ((x.slice(-1) === tr) - (y.slice(-1) === tr)) || ((BP[parseInt(x)] || 0) - (BP[parseInt(y)] || 0)) || (parseInt(x) - parseInt(y))).slice(0, k);
+}
 function renderBura(s) {
-  if (s.target) $("trumpInfo").textContent = `Kozir ${SYM[s.trump]} · jarima ${s.pen}/${s.target}`;
+
   $("myInfo").textContent = s.target ? `${s.hand_no}-qo'l` : (s.finished && s.points !== null ? s.points + " ochko" : (s.my_turn ? "Navbat sizda" : ""));
   if (s.phase === "hand_end" && s.summary) {
     $("table").appendChild(renderSummary(`${s.hand_no}-qo'l natijasi · jarima`, s.summary));
@@ -1054,8 +1122,22 @@ function renderBura(s) {
       addBtn(selected.length ? `▶ Yurish (${selected.length})` : "Karta tanlang (1–3, bir mast)", "",
         () => { act({type: "lead", cards: selected}); selected = []; }, !same);
     } else {
-      addBtn(`▶ Javob (${selected.length}/${s.need})`, "",
-        () => { act({type: "respond", cards: selected}); selected = []; }, selected.length !== s.need);
+      const best = [...s.plays].reverse().find(p => p.cards);
+      const target = best ? best.cards : [];
+      const canAny = combos(s.hand, s.need).some(c => beatsAll(target, c, s.trump));
+      const full = selected.length === s.need;
+      const hits = full && beatsAll(target, selected, s.trump);
+      if (hits) {
+        addBtn("⚔️ Urish", "ok", () => { act({type: "respond", cards: selected}); selected = []; });
+      } else if (canAny) {
+        addBtn(full ? "Bu kartalar ura olmaydi" : `Uradigan ${s.need} ta kartani tanlang`, "", () => {}, true);
+      }
+      if (!hits) {
+        addBtn(full ? "🏳️ Pas (yopiq tashlash)" : "🏳️ Pas", "warn", () => {
+          const disc = full ? selected : cheapest(s.hand, s.need, s.trump);
+          act({type: "respond", cards: disc}); selected = [];
+        });
+      }
     }
   }
   const h = $("hand"); h.innerHTML = "";
@@ -1125,7 +1207,7 @@ function dealAnim() {
   tops.forEach(c => c.style.visibility = "hidden");
   const rounds = Math.max(mine.length, ...others(s).map(p => p.count), 0);
   let i = 0;
-  const STEP = 70, DUR = 420;
+  const STEP = 140, DUR = 700;
   for (let r = 0; r < rounds; r++) {
     const targets = [];
     seats.forEach((el, k) => { if (others(s)[k].count > r) targets.push({el, me: false}); });
