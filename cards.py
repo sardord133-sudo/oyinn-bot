@@ -312,13 +312,14 @@ def bpts(c):
 
 
 class Bura:
-    """Bura, 2–4 kishi. Har kimda 3 ta karta. Qo'lda 31 ochko to'plagan qo'lni yutadi.
+    """Bura, 2–4 kishi. Har kimda 4 (yoki 6) ta karta. Qo'l 36 karta tugaguncha o'ynaladi,
+    oxirida eng ko'p ochko to'plagan qo'lni yutadi.
     Ochkolar: tuz 11, o'nlik 10, korol 4, dama 3, valet 2.
     Yuruvchi bir mastdagi 1–3 karta tashlaydi; har bir keyingi o'yinchi shuncha karta beradi.
     Hozirgi eng kuchli kombinatsiyani to'liq ursa — u yetakchi bo'ladi. Oxirgi yetakchi hammasini oladi.
     Qo'lidagi hamma karta kozir bo'lsa (4 yoki 6 ta) — BURA, qo'lni darhol yutadi.
-    Partiya (target 12 yoki 16): har qo'ldan keyin yutqazganlarga jarima —
-      +1, bitta ham karta olmagan bo'lsa +2, BURA chiqqan bo'lsa hammaga +2.
+    Partiya (target 12 yoki 16): har qo'ldan keyin qolganlarga jarima —
+      31+ ochko → +2, 1–30 ochko → +4, 0 ochko → +6. BURA chiqsa qolganlarga +4.
       Jarimasi chegaraga yetgan o'yinchi bo'lsa partiya tugaydi: eng kam jarimali yutadi.
     target 0 — bitta qo'l (tez o'yin)."""
     kind = "bura"
@@ -391,10 +392,16 @@ class Bura:
             return
         rows = []
         for s in range(self.n):
-            add = 0 if s in winners else (2 if (bura or self.taken[s] == 0) else 1)
+            p = self.points[s]
+            if s in winners:
+                add = 0
+            elif bura:
+                add = 4
+            else:
+                add = 2 if p >= 31 else (4 if p > 0 else 6)   # 31+ → 2, 1–30 → 4, 0 → 6
             self.pen[s] += add
             rows.append({"name": self.names[s], "add": add, "total": self.pen[s],
-                         "note": f"{self.points[s]} ochko" + (" · karta olmadi" if self.taken[s] == 0 and s not in winners else "")})
+                         "note": "BURA" if (bura and s in winners) else f"{p} ochko"})
         self.summary = rows
         self.phase = "hand_end"
         self._next_leader = winners[0]
@@ -479,16 +486,12 @@ class Bura:
         self.leader = w
         for s in self._order(w):
             self._refill(s)
-        if self.points[w] >= 31:
-            self._win(w, f"{self.names[w]} {self.points[w]} ochko to'pladi 🏆")
-            return
         if not self.deck and any(not h for h in self.hands):
             top = max(self.points)
             winners = [s for s in range(self.n) if self.points[s] == top]
-            self._end_hand(winners, "Kartalar tugadi — eng ko'p ochko yutadi: " + ", ".join(
-                f"{self.names[s]} {self.points[s]}" for s in range(self.n)))
+            who = " va ".join(self.names[s] for s in winners)
+            self._end_hand(winners, f"Kartalar tugadi. Eng ko'p ochko: {who} ({top}) 🏆")
             return
-        self._check_bura()
 
     def _plays_view(self, plays):
         return [{"name": self.names[p["seat"]],
