@@ -23,6 +23,7 @@ from aiohttp import WSMsgType, web
 import cards
 import stats
 from cards import GameError
+from domino import Domino
 from shashka import Shashka
 
 log = logging.getLogger("oyin")
@@ -34,7 +35,7 @@ BOT_DELAY = 1.3          # bot har yurishdan oldin shuncha soniya "o'ylaydi" (an
 TRICK_PAUSE = 3.4       # Bura: yurish yakunlangach kartalar g'olibga suzib borguncha kutish
 ROOM_TTL = 30 * 60       # hech kim ulanmagan xona 30 daqiqadan keyin o'chadi
 
-GAMES = dict(cards.GAMES, shashka=Shashka)
+GAMES = dict(cards.GAMES, shashka=Shashka, domino=Domino)
 rooms = {}
 
 
@@ -159,6 +160,12 @@ def _random_action(g, seat):
     if kind == "shashka":
         mv = v.get("moves") or []
         return {"type": "move", "path": random.choice(mv)} if mv else None
+    if kind == "domino":
+        mv = v.get("moves") or []
+        if mv:
+            t, side = random.choice(mv)
+            return {"type": "play", "tile": t, "side": side}
+        return None
     if kind == "bura":
         if not v.get("my_turn"):
             return None
@@ -227,7 +234,7 @@ def _kick_bots(room):
 async def _begin(room):
     room.start()
     # kartalar tarqatilayotganda botlar kutib turadi
-    room.hold = time.time() + (1.2 + 0.2 * room.size * room.opts.get("hand", 3) if room.kind != "shashka" else 0.5)
+    room.hold = time.time() + (1.2 + 0.2 * room.size * room.opts.get("hand", 7 if room.kind == "domino" else 3) if room.kind != "shashka" else 0.5)
     await room.broadcast()
     _kick_bots(room)
 
@@ -344,7 +351,12 @@ async def ws_handler(request):
                         except (TypeError, ValueError):
                             v = allowed[0] if key == "target" else allowed[-1]
                         room.opts[key] = v if v in allowed else (allowed[0] if key == "target" else allowed[-1])
-                if data.get("teams") and size == 4 and kind in ("bura", "durak"):
+                variants = getattr(G, "VARIANTS", None)
+                if variants:
+                    room.opts["variant"] = data.get("variant") if data.get("variant") in variants else variants[0]
+                    if room.opts["variant"] == "kozyol":
+                        size = room.size = 4
+                if data.get("teams") and size == 4 and kind in ("bura", "durak", "pogon"):
                     room.opts["teams"] = True            # 2 ga 2: 1- va 3-o'rin, 2- va 4-o'rin sheriklar
                 if kind == "bura" and isinstance(data.get("rules"), dict):
                     room.opts["rules"] = {k: bool(data["rules"][k]) for k in cards.BURA_RULES if k in data["rules"]}

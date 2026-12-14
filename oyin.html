@@ -214,7 +214,7 @@
   .tg.on{background:var(--grad);border-color:transparent}
   .tg.on::after{left:21px;border-color:#fff;background:#fff}
   .seat.mate{border-color:rgba(106,162,230,.7);background:rgba(47,111,179,.18)}
-  .gpick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .gpick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
   .gpick button{background:var(--panel);border:2px solid var(--line);border-radius:12px;padding:7px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;font-family:var(--disp);font-weight:900;font-size:13px}
   body.dark .gpick button{border-color:#5a4a38}
   .gpick button .em{width:32px;height:32px}
@@ -379,6 +379,29 @@
   @keyframes plus{from{transform:translateY(0);opacity:1}to{transform:translateY(-26px);opacity:0}}
   .trickwin{font-family:var(--disp);font-weight:800;font-size:14px;background:rgba(25,17,10,.8);padding:3px 10px;border-radius:4px;margin-top:6px;color:var(--gold)}
 
+  /* ---------- domino ---------- */
+  .tile{display:inline-flex;flex:none;background:linear-gradient(160deg,#fffdf6,#efe6d2);border:1px solid #cdbf9f;border-radius:7px;box-shadow:0 2px 3px rgba(0,0,0,.25),0 5px 10px rgba(0,0,0,.2);position:relative}
+  .tile.h{width:64px;height:32px;flex-direction:row}
+  .tile.v{width:32px;height:64px;flex-direction:column}
+  .tile.big.v{width:40px;height:80px}
+  .tile .hf{flex:1;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);padding:3px;gap:1px}
+  .tile.h .hf+.hf{border-left:1.5px solid #b9aa86}
+  .tile.v .hf+.hf{border-top:1.5px solid #b9aa86}
+  .tile .hf i{width:6px;height:6px;border-radius:50%;background:#1f1813;align-self:center;justify-self:center;visibility:hidden}
+  .tile.big .hf i{width:7px;height:7px}
+  .tile .hf i.on{visibility:visible}
+  .tile.back{background:repeating-linear-gradient(45deg,rgba(255,255,255,.18) 0 1px,transparent 1px 5px),linear-gradient(160deg,#2f5fa8,#1c3d74);border-color:#fffdf6}
+  .tile.fly{position:fixed;z-index:50;pointer-events:none;margin:0}
+  .tile.can{box-shadow:0 0 0 3px var(--gold),0 4px 10px rgba(0,0,0,.35)}
+  .tile.selt{transform:translateY(-14px)}
+  .tile.dim{filter:brightness(.82) saturate(.8)}
+  .chainwrap{width:100%;overflow-x:auto;padding:10px 12px;display:flex;align-items:center;gap:8px}
+  .chain{display:flex;align-items:center;gap:2px;margin:0 auto}
+  .endchip{flex:none;font-family:var(--disp);font-weight:900;background:rgba(25,17,10,.8);border:1px solid rgba(255,240,210,.25);border-radius:8px;padding:6px 9px;font-size:15px}
+  .endchip.go{border-color:var(--gold);color:var(--gold);cursor:pointer;animation:pulse 1.4s infinite}
+  .hand .tile{margin-left:4px}
+  .stageboard{display:flex;gap:4px;justify-content:center;flex-wrap:wrap;margin-top:4px}
+
   /* ---------- shashka ---------- */
   #board{align-items:center}
   #board .seat{flex-direction:row;gap:10px;margin:8px 0;background:rgba(25,17,10,.6);padding:6px 12px}
@@ -432,7 +455,7 @@
       <div class="note">
         <h1><u>BURA</u></h1>
         <p>Do'stlar davrasida karta va shashka. Stol yozing — hamma yig'ilsin!</p>
-        <div class="tags">Bura · Durak · 108 · Shashka</div>
+        <div class="tags">Bura · Durak · Pogon · 108 · Domino · Shashka</div>
       </div>
       <div class="heroart" id="heroArt"></div>
     </div>
@@ -459,9 +482,17 @@
       <div class="txt">
         <h2>Karta o'yinlari</h2>
         <p>Do'stlar yoki bot bilan, bir nechta o'yin.</p>
-        <div class="tags"><span>Bura</span><span>Durak</span><span>108</span></div>
+        <div class="tags"><span>Bura</span><span>Durak</span><span>108</span><span>Pogon</span></div>
       </div>
       <div class="art" data-art="cards"></div>
+    </button>
+    <button class="cat sketch" data-cat="domino">
+      <div class="txt">
+        <h2>Domino</h2>
+        <p>Bozorli yoki "Kozyol" — 2 ga 2.</p>
+        <div class="tags"><span>Bozorli</span><span>Kozyol</span></div>
+      </div>
+      <div class="art" data-art="domino"></div>
     </button>
     <button class="cat sketch" data-cat="checkers">
       <div class="txt">
@@ -497,6 +528,8 @@
       <button class="chip" data-g="bura">Bura</button>
       <button class="chip" data-g="durak">Durak</button>
       <button class="chip" data-g="108">108</button>
+      <button class="chip" data-g="pogon">Pogon</button>
+      <button class="chip" data-g="domino">Domino</button>
       <button class="chip" data-g="shashka">Shashka</button>
     </div>
     <div id="myTop"></div>
@@ -593,9 +626,13 @@
       <button data-gp="bura"><span data-em="fire"></span>Bura</button>
       <button data-gp="durak"><span data-em="joker"></span>Durak</button>
       <button data-gp="108"><span data-em="hundred"></span>108</button>
+      <button data-gp="pogon"><span data-em="medal"></span>Pogon</button>
+      <button data-gp="domino"><span data-em="die"></span>Domino</button>
       <button data-gp="shashka"><span data-em="black"></span>Shashka</button>
     </div>
     <div class="shead" id="shHead"><span id="shEmo"></span><div><h2 id="shName"></h2><p class="sub" id="shSub"></p></div></div>
+    <div class="opt" id="optVariant" style="display:none"><div class="lbl">Turi</div>
+      <button class="c" data-vr="bozor">Bozorli</button><button class="c" data-vr="kozyol">Kozyol (2 ga 2)</button></div>
     <div class="opt" id="optPlayers"><div class="lbl">O'yinchilar</div>
       <button class="c" data-p="2">1 ga 1</button><button class="c" data-p="3">3 kishilik</button><button class="c" data-p="4">4 kishilik</button><button class="c" data-p="22">2 ga 2</button></div>
     <div class="opt" id="optHand"><div class="lbl">Kartalar soni</div></div>
@@ -676,7 +713,8 @@ const EMO = {
   moon: "Crescent moon/3D/crescent_moon_3d.png", gear: "Gear/3D/gear_3d.png",
   globe: "Globe with meridians/3D/globe_with_meridians_3d.png", lock: "Locked/3D/locked_3d.png",
   warning: "Warning/3D/warning_3d.png", speech: "Speech balloon/3D/speech_balloon_3d.png",
-  mic: "Studio microphone/3D/studio_microphone_3d.png", play: "Play button/3D/play_button_3d.png", plus: "Plus/3D/plus_3d.png",
+  mic: "Studio microphone/3D/studio_microphone_3d.png", die: "Game die/3D/game_die_3d.png",
+  medal: "Military medal/3D/military_medal_3d.png", play: "Play button/3D/play_button_3d.png", plus: "Plus/3D/plus_3d.png",
 };
 function emImg(k, cls) {
   const i = document.createElement("img");
@@ -724,6 +762,10 @@ const GAMES = {
     rules: "Har kimda 4 ta karta (xohlasangiz 6 ta). Ochkolar: tuz 11, o'nlik 10, korol 4, dama 3, valet 2. Yuruvchi bir xil mastdagi kartalar tashlaydi, qolganlar navbat bilan xuddi shuncha karta beradi. Stoldagi eng kuchli kombinatsiyani to'liq ursangiz — siz yetakchisiz, aks holda <b>pas</b> (kartalar yopiq tashlanadi). Oxirgi yetakchi hamma kartalarni oladi, ular uning oldiga <b>teskari</b> qo'yiladi. Ochkolar ko'rinmaydi — <b>yodda tuting!</b><br><b>Qo'l 36 ta karta tugaguncha</b> o'ynaladi, oxirida eng ko'p ochko to'plagan qo'lni yutadi. Qolganlarga jarima: <b>31+ ochko → +2</b>, <b>1–30 ochko → +4</b>, <b>0 ochko → +6</b>. Hamma karta kozir bo'lsa — <b>BURA</b>: qo'l darhol yutiladi, qolganlarga +4.<br>Jarimasi <b>12</b> (yoki 16) ga yetgan o'yinchi yutqazadi, eng kam jarimali — g'olib.<br><b>2 ga 2:</b> 1- va 3-o'yinchi, 2- va 4-o'yinchi sherik. Sheriklarning ochkosi qo'shib hisoblanadi, jarima jamoaga yoziladi.<br><b>Navbatsiz yurish</b> (sozlamada yoqiladi): pishgan qo'l (hamma karta bir mast), Moskva (3 tuz + kozir tuz), konca (hamma karta tuz yoki 10)."},
   "108": {desc: "Kartalardan birinchi bo'lib qutuling va ochkoni 108 dan oshirmang. 6, 7, 8, Dama va Tuzning o'z kuchi bor.", tags: ["1 ga 1", "3 kishilik", "4 kishilik"], art: ["14C", "12H"], name: "108", emo: "hundred", sub: "108 da 0 ga qaytadi · 2–4 kishi", players: true, hands: [4, 6],
     rules: "Har kimga 4 yoki 6 tadan karta. Ochiq kartaga <b>mast yoki qiymati mos</b> karta tashlanadi. <b>Dama</b> — istalgan kartaga, mastni o'zingiz tanlaysiz.<br>6 — uni yopish kerak · 7 — keyingisi 1 ta oladi · 8 — 2 ta oladi va yurmaydi · <b>K♠</b> — 4 ta oladi va yurmaydi · Tuz — keyingisi yurmaydi.<br>Mos karta bo'lmasa 1 ta olasiz, baribir bo'lmasa — pas. Raund oxirida qo'ldagi ochkolar yoziladi: 6=6, 7=7, 8=8, 9=0, 10=10, J=2, Q=3, K=4, A=11. Dama bilan tugatsangiz −20 (pika dama −40). Roppa-rosa <b>108</b> — 0 ga qaytadi, 108 dan oshsa — chiqasiz."},
+  pogon: {desc: "Durak + pogon: oxirgi kartangizni bosqich qiymatida tashlang. 6 dan pika damagacha birinchi yetgan yutadi.", tags: ["1 ga 1", "3 kishilik", "2 ga 2"], art: ["12S", "6D"], name: "Pogon", emo: "medal", sub: "Durak bosqichlari · 6 → Q♠", players: true, hands: [4, 6],
+    rules: "Bir necha durak o'yini ketma-ket o'ynaladi. Har kimning <b>bosqichi</b> bor: 6 → 7 → 8 → 9 → 10 → valet → <b>pika dama</b>. Durakdan chiqayotganda <b>oxirgi tashlagan kartangiz</b> bosqichingiz qiymatida bo'lsa (masalan, 1-bosqichda — istalgan 6), keyingi bosqichga o'tasiz — pogon taqildi! Oxirgi bosqichda aynan <b>pika dama</b> bilan chiqish kerak. Pika damadan birinchi o'tgan tomon yutadi.<br><b>2 ga 2:</b> bosqich jamoaniki, sherigingiz chiqsa ham hisoblanadi."},
+  domino: {desc: "28 tosh. Bozorli (2–4 kishi) yoki Kozyol (2 ga 2). 101 ga yetgan yutqazadi.", tags: ["Bozorli", "Kozyol 2 ga 2"], art: null, name: "Domino", emo: "die", sub: "28 tosh · 101 gacha", players: true, hands: null,
+    rules: "Har kimga 7 tadan tosh. Navbat bilan zanjirning ikki uchidan biriga <b>son mos</b> tosh qo'yiladi. Birinchi raundni eng katta dubl egasi boshlaydi.<br><b>Bozorli:</b> mos tosh bo'lmasa bozordan olasiz, bozor tugasa — pas. Raundni toshi birinchi tugagan yutadi, qolganlarga qo'lidagi ochkolar yoziladi. 101 ga yetgan chiqib ketadi, oxirgi qolgan g'olib.<br><b>Kozyol (2 ga 2):</b> bozor yo'q, mos tosh bo'lmasa pas. Yutqazgan jamoaga ikkala o'yinchining ochkosi yoziladi. 101 ga yetgan jamoa — <b>kozyol</b> 🐐.<br><b>Baliq:</b> hech kim qo'ya olmasa, eng kam ochkoli tomon raundni yutadi."},
   shashka: {desc: "Rus shashkasi: urish majburiy, dama uzoqqa yuradi.", tags: ["1 ga 1", "Bot bilan"], art: null, name: "Shashka", emo: "black", sub: "Rus shashkasi · 8×8 · 2 kishi", players: false, hands: null,
     rules: "Donalar diagonal bo'ylab oldinga yuradi. <b>Urish majburiy</b>, oldinga ham, orqaga ham uriladi, ketma-ket urish davom etadi. Oxirgi qatorga yetgan dona <b>dama</b> bo'ladi va istalgan masofaga yuradi. Donasi tugagan yoki yurishi qolmagan tomon yutqazadi. Oqlar birinchi yuradi."},
 };
@@ -783,7 +825,9 @@ function handle(m) {
   } else if (m.t === "state") {
     if (room !== m.code || !state || state.game !== m.state.game) { selected = []; path = []; }
     snapPrev = snap;
-    const newHand = state && m.state.game === "bura" && state.game === "bura" && m.state.hand_no !== state.hand_no && m.gen === lastGen;
+    const newHand = state && m.state.game === state.game && m.gen === lastGen &&
+      ((m.state.game === "bura" && m.state.hand_no !== state.hand_no) ||
+       ((m.state.game === "pogon" || m.state.game === "domino") && m.state.round_no !== state.round_no));
     const newGame = m.gen !== lastGen || newHand;
     lastGen = m.gen;
     room = m.code; kind = m.kind; state = m.state; curLevel = m.level || 2; humans = m.humans || 1;
@@ -859,12 +903,14 @@ function renderMe() {
 document.querySelectorAll("[data-cat]").forEach(b => b.onclick = () => {
   haptic();
   if (b.dataset.cat === "checkers") { openSheet("shashka"); return; }
+  if (b.dataset.cat === "domino") { openSheet("domino"); return; }
   openList();
 });
+let listCat = "cards";
 function openList() {
   $("listTitle").textContent = "Karta o'yinlari";
   const L = $("gameList"); L.innerHTML = "";
-  ["bura", "durak", "108"].forEach(g => {
+  (listCat === "domino" ? ["domino"] : ["bura", "durak", "pogon", "108"]).forEach(g => {
     const G = GAMES[g];
     const it = document.createElement("button"); it.className = "gitem sketch pop";
     const txt = document.createElement("div"); txt.className = "txt";
@@ -874,7 +920,7 @@ function openList() {
     G.tags.forEach(t => { const sp = document.createElement("span"); sp.textContent = t; tg2.appendChild(sp); });
     txt.append(h, p, tg2);
     const art = document.createElement("div"); art.className = "art";
-    G.art.forEach((c, i) => { const el = cardEl(c, "big"); el.style.left = (8 + i * 22) + "px"; el.style.top = (i * 4) + "px"; el.style.transform = `rotate(${i ? 10 : -8}deg)`; art.appendChild(el); });
+    (G.art || []).forEach((c, i) => { const el = cardEl(c, "big"); el.style.left = (8 + i * 22) + "px"; el.style.top = (i * 4) + "px"; el.style.transform = `rotate(${i ? 10 : -8}deg)`; art.appendChild(el); });
     it.append(txt, art);
     it.onclick = () => { haptic(); openSheet(g); };
     L.appendChild(it);
@@ -895,6 +941,10 @@ function drawArt() {
   [["12S", 10, 8, -12], ["14H", 42, 4, 8]].forEach(([c, x, y, r]) => {
     const el = cardEl(c, "big"); el.style.left = x + "px"; el.style.top = y + "px"; el.style.transform = `rotate(${r}deg)`; ca.appendChild(el);
   });
+  const da = document.querySelector('[data-art="domino"]'); da.innerHTML = "";
+  [["66", 14, 14, -14, "v"], ["53", 52, 30, 10, "v"]].forEach(([t, x, y, r, o]) => {
+    const el = tileEl(t, o + " big"); el.style.position = "absolute"; el.style.left = x + "px"; el.style.top = y + "px"; el.style.transform = `rotate(${r}deg)`; da.appendChild(el);
+  });
   const ch = document.querySelector('[data-art="checkers"]'); ch.innerHTML = "";
   [["#fffaf0", "#e3d6bd", 20, 40], ["#8a2f2a", "#4d1412", 50, 28], ["#8a2f2a", "#4d1412", 54, 20]].forEach(([a, b, x, y]) => {
     const d = document.createElement("div"); d.className = "chk"; d.style.cssText = `left:${x}px;top:${y}px;background:radial-gradient(circle at 35% 30%,${a},${b})`; ch.appendChild(d);
@@ -910,6 +960,7 @@ function joinRoom(c) { room = c; state = null; lastGen = null; send({t: "join", 
 // ---------- o'yin / xona sozlash oynasi ----------
 // "standart" sozlamalar — har safar oyna ochilganda shular tanlangan turadi
 const DEF = {p: 2, h: 6, t: 12, v: 1, l: 2};
+let optVr = "bozor";
 const BURA_RULES = [
   {k: "majburiy", d: false, t: "Urish majburiy", s: "Urish mumkin bo'lsa, pas qilib bo'lmaydi"},
   {k: "navbatsiz", d: true, t: "Pishgan qo'l navbatsiz yuradi", s: "Hamma kartasi bir xil mastli o'yinchi birinchi yuradi"},
@@ -922,10 +973,12 @@ function resetOpts() {
   const hs = GAMES[sheetGame] && GAMES[sheetGame].hands;
   optP = DEF.p; optH = hs ? (GAMES[sheetGame].defHand || hs[hs.length - 1]) : DEF.h; optT = DEF.t; optV = DEF.v; optL = DEF.l;
   optR = Object.fromEntries(BURA_RULES.map(r => [r.k, r.d]));
+  optVr = "bozor";
 }
 function optsLabel(game, o, size) {
   const parts = [];
-  if (o && o.teams) parts.push("2 ga 2");
+  if (o && o.variant) parts.push(o.variant === "kozyol" ? "Kozyol" : "Bozorli");
+  if (o && (o.teams || o.variant === "kozyol")) parts.push("2 ga 2");
   else if (size && GAMES[game].players) parts.push(size + " kishi");
   if (o && o.hand) parts.push(o.hand + " karta");
   if (o && game === "bura" && o.target !== undefined) parts.push(o.target ? "jarima " + o.target : "1 qo'l");
@@ -947,7 +1000,10 @@ function fillSheet() {
   $("optTarget").style.display = sheetGame === "bura" ? "" : "none";
   $("optRules").style.display = sheetGame === "bura" ? "" : "none";
   const two = document.querySelector('[data-p="22"]');
-  two.style.display = (sheetGame === "bura" || sheetGame === "durak") ? "" : "none";
+  two.style.display = (sheetGame === "bura" || sheetGame === "durak" || sheetGame === "pogon") ? "" : "none";
+  $("optVariant").style.display = sheetGame === "domino" ? "" : "none";
+  document.querySelectorAll("[data-vr]").forEach(b => b.classList.toggle("sel", b.dataset.vr === optVr));
+  if (sheetGame === "domino" && optVr === "kozyol") $("optPlayers").style.display = "none";
   if (optP === 22 && two.style.display === "none") optP = 2;
   if (!Object.keys(optR).length) optR = Object.fromEntries(BURA_RULES.map(r => [r.k, r.d]));
   const rb = $("rulesBox"); rb.innerHTML = "";
@@ -995,6 +1051,7 @@ document.querySelectorAll("[data-p]").forEach(b => b.onclick = () => { optP = +b
 document.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { optT = +b.dataset.t; haptic(); markOpts(); });
 document.querySelectorAll("[data-v]").forEach(b => b.onclick = () => { optV = +b.dataset.v; haptic(); markOpts(); });
 document.querySelectorAll("[data-l]").forEach(b => b.onclick = () => { optL = +b.dataset.l; haptic(); markOpts(); });
+document.querySelectorAll("[data-vr]").forEach(b => b.onclick = () => { optVr = b.dataset.vr; haptic(); fillSheet(); });
 $("shReset").onclick = () => { resetOpts(); haptic(); fillSheet(); toast("Standart sozlamalar tanlandi"); };
 $("shClose").onclick = () => $("sheet").classList.remove("on");
 $("sheet").onclick = e => { if (e.target.id === "sheet") $("sheet").classList.remove("on"); };
@@ -1002,7 +1059,9 @@ function createGame(mode) {
   const G = GAMES[sheetGame];
   $("sheet").classList.remove("on");
   state = null; lastGen = null;
-  send({t: "create", game: sheetGame, mode, size: G.players ? (optP === 22 ? 4 : optP) : 2, hand: G.hands ? optH : 0,
+  const kozyol = sheetGame === "domino" && optVr === "kozyol";
+  send({t: "create", game: sheetGame, mode, size: kozyol ? 4 : (G.players ? (optP === 22 ? 4 : optP) : 2), hand: G.hands ? optH : 0,
+        variant: sheetGame === "domino" ? optVr : undefined,
         teams: optP === 22, rules: sheetGame === "bura" ? optR : undefined,
         target: sheetGame === "bura" ? optT : 0, public: mode === "friend" ? !!optV : false, level: optL});
 }
@@ -1229,7 +1288,11 @@ function render() {
   $("myPile").replaceWith(Object.assign(pileEl(s.pile || 0), {id: "myPile"}));
   $("table").innerHTML = ""; $("last").innerHTML = ""; $("actions").innerHTML = "";
   const db = $("deckBox"); db.innerHTML = "";
-  if (s.game === "108") {
+  if (s.game === "domino") {
+    if (s.bazaar > 0) { const tb = tileEl(null, "v big back"); tb.style.position = "absolute"; db.appendChild(tb); }
+    if (s.variant === "bozor") { const cnt = document.createElement("div"); cnt.className = "cnt"; cnt.textContent = s.bazaar; db.appendChild(cnt); }
+    $("trumpInfo").textContent = s.variant === "kozyol" ? "Kozyol · 2 ga 2" : "Bozor: " + s.bazaar;
+  } else if (s.game === "108") {
     if (s.deck > 0) db.appendChild(cardEl(null, "back"));
     const cnt = document.createElement("div"); cnt.className = "cnt"; cnt.textContent = s.deck; db.appendChild(cnt);
     $("trumpInfo").textContent = s.out ? "Siz chiqdingiz" : "";
@@ -1243,8 +1306,9 @@ function render() {
       const t = document.createElement("div"); t.className = "tsuit"; t.textContent = SYM[s.trump]; db.appendChild(t);
     }
   }
-  if (s.game === "durak") renderDurak(s);
+  if (s.game === "durak" || s.game === "pogon") renderDurak(s);
   else if (s.game === "bura") renderBura(s);
+  else if (s.game === "domino") renderDomino(s);
   else render108(s);
   const counting = s.game === "bura" && (s.phase === "hand_end" || s.finished) && s.reveal && !revealDone;
   if (!counting) s.buttons.forEach(b => addBtn(b.label, b.cls, () => act({type: b.id})));
@@ -1263,7 +1327,7 @@ function renderBoardScore(b) {
   el.classList.add("on"); el.innerHTML = "";
   const s = state;
   const rn = document.createElement("span"); rn.className = "rn";
-  rn.textContent = s.game === "bura" ? `${s.hand_no}-qo'l` : "Raund"; el.appendChild(rn);
+  rn.textContent = s.game === "bura" ? `${s.hand_no}-qo'l` : (s.round_no ? `${s.round_no}-raund` : "Raund"); el.appendChild(rn);
   const now = {};
   b.rows.forEach(r => {
     const d = document.createElement("span");
@@ -1274,7 +1338,8 @@ function renderBoardScore(b) {
     el.appendChild(d); now[r.name] = r.val;
   });
   const lim = document.createElement("span"); lim.className = "lim";
-  lim.textContent = s.game === "bura" ? `Chegara: ${s.target}` : "108 da → 0";
+  lim.textContent = s.game === "bura" ? `Chegara: ${s.target}` : s.game === "pogon" ? "Maqsad: Q♠ dan o'tish"
+    : s.game === "domino" ? "101 gacha" : "108 da → 0";
   el.appendChild(lim);
   prevBoard = now;
 }
@@ -1305,7 +1370,10 @@ document.addEventListener("click", e => {
 }, true);
 
 function renderDurak(s) {
-  $("myInfo").textContent = s.role;
+  $("myInfo").textContent = s.role + (s.game === "pogon" ? ` · bosqich ${s.goal}` : "");
+  if (s.game === "pogon" && s.phase === "round_end" && s.summary) {
+    $("table").appendChild(renderSummary(`${s.round_no}-raund natijasi`, s.summary));
+  }
   s.table.forEach(p => {
     const d = document.createElement("div"); d.className = "pair";
     d.appendChild(cardEl(p[0])); if (p[1]) d.appendChild(cardEl(p[1]));
@@ -1503,6 +1571,84 @@ function refillAnim(prev) {
   animUntil = Date.now() + targets.length * STEP + DUR + 100;
 }
 
+// ---------- domino ----------
+const PIP = {0: [], 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8]};
+function tileEl(id, cls) {
+  const d = document.createElement("div");
+  d.className = "tile " + (cls || "h");
+  if (!id) { d.classList.add("back"); return d; }
+  [id[0], id[1]].forEach(v => {
+    const hf = document.createElement("div"); hf.className = "hf";
+    for (let i = 0; i < 9; i++) { const dot = document.createElement("i"); if (PIP[+v].includes(i)) dot.className = "on"; hf.appendChild(dot); }
+    d.appendChild(hf);
+  });
+  d.dataset.card = "T" + id;
+  return d;
+}
+function backEl(extra) {
+  if (state && state.game === "domino") return tileEl(null, "v big " + extra);
+  return cardEl(null, extra);
+}
+let selTile = null;
+function renderDomino(s) {
+  $("myInfo").textContent = s.my_turn ? "Navbat sizda" : "";
+  const t = $("table");
+  if (s.phase === "round_end" && s.summary) {
+    t.appendChild(renderSummary(`${s.round_no}-raund natijasi`, s.summary));
+  } else {
+    const wrap = document.createElement("div"); wrap.className = "chainwrap";
+    const myMoves = s.moves || [];
+    const sides = side => myMoves.filter(m => m[1] === side && (!selTile || m[0] === selTile));
+    const L = document.createElement("div"); L.className = "endchip";
+    const R = document.createElement("div"); R.className = "endchip";
+    if (s.ends) { L.textContent = "◀ " + s.ends[0]; R.textContent = s.ends[1] + " ▶"; }
+    const ch = document.createElement("div"); ch.className = "chain";
+    s.chain.forEach(id => {
+      const dbl = id[0] === id[1];
+      ch.appendChild(tileEl(id, dbl ? "v" : "h"));
+    });
+    if (s.ends) wrap.append(L, ch, R); else { const e = document.createElement("div"); e.className = "endchip"; e.textContent = "Birinchi toshni qo'ying"; wrap.append(e); }
+    if (selTile) {
+      [[L, "L"], [R, "R"]].forEach(([el, side]) => {
+        if (sides(side).length) { el.classList.add("go"); el.onclick = () => { act({type: "play", tile: selTile, side}); selTile = null; }; }
+      });
+    }
+    t.appendChild(wrap);
+    // oxirgi qo'yilgan tosh ko'rinib turishi uchun
+    requestAnimationFrame(() => {
+      const lt = s.last && s.last.tile;
+      const last = lt && ch.querySelector(`[data-card="T${lt}"],[data-card="T${lt[1]}${lt[0]}"]`);
+      if (last) wrap.scrollLeft = last.offsetLeft - wrap.clientWidth / 2;
+      else wrap.scrollLeft = (wrap.scrollWidth - wrap.clientWidth) / 2;
+    });
+  }
+  const h = $("hand"); h.innerHTML = "";
+  const playable = new Set((s.moves || []).map(m => m[0]));
+  if (selTile && !playable.has(selTile)) selTile = null;
+  s.hand.forEach(id => {
+    const ok = playable.has(id);
+    const el = tileEl(id, "v big " + (s.my_turn ? (ok ? "can" : "dim") : "") + (selTile === id ? " selt" : ""));
+    el.onclick = () => {
+      if (!s.my_turn) return toast("Hozir navbat sizda emas");
+      if (!ok) return toast("Bu tosh mos kelmaydi");
+      haptic();
+      const opts = (s.moves || []).filter(m => m[0] === id);
+      const uniq = [...new Set(opts.map(m => m[1]))];
+      const ends = s.ends;
+      if (uniq.length === 1 || (ends && ends[0] === ends[1] && id[0] === id[1])) { act({type: "play", tile: id, side: uniq[0]}); selTile = null; return; }
+      selTile = selTile === id ? null : id;
+      render();
+      if (selTile) toast("Qaysi tomonga qo'yasiz? ◀ yoki ▶ ni bosing");
+    };
+    h.appendChild(el);
+  });
+  if (selTile) {
+    addBtn("◀ Chapga", "", () => { act({type: "play", tile: selTile, side: "L"}); selTile = null; });
+    addBtn("O'ngga ▶", "", () => { act({type: "play", tile: selTile, side: "R"}); selTile = null; });
+  }
+  fitHand(h, s.hand.length);
+}
+
 // ---------- Bura: yurish yakuni — kartalar stolda turib, so'ng yutgan tomonga suzadi ----------
 function trickAnim(prev) {
   const s = state, L = s.last;
@@ -1620,7 +1766,7 @@ function dealAnim() {
     seats.forEach((el, k) => { if (others(s)[k].count > r) targets.push({el, me: false}); });
     if (mine[r]) targets.push({el: mine[r], me: true});
     targets.forEach(t => {
-      const fly = cardEl(null, "fly");
+      const fly = backEl("fly");
       fly.style.left = sx + "px"; fly.style.top = sy + "px";
       document.body.appendChild(fly);
       const tr = t.el.getBoundingClientRect();
@@ -1719,7 +1865,8 @@ function showResult() {
   const r = state.result, durak = state.game === "durak";
   const ico = $("resIco"); ico.innerHTML = "";
   ico.appendChild(emImg(r === "win" ? "trophy" : r === "draw" ? "handshake" : (durak ? "joy" : "crying"), "xxl"));
-  $("resTitle").textContent = r === "win" ? "Siz yutdingiz!" : r === "draw" ? "Durang!" : (durak ? "Siz durak bo'ldingiz!" : "Siz yutqazdingiz");
+  const koz = state.game === "domino" && state.variant === "kozyol";
+  $("resTitle").textContent = r === "win" ? "Siz yutdingiz!" : r === "draw" ? "Durang!" : (durak ? "Siz durak bo'ldingiz!" : koz ? "Kozyol bo'ldingiz! 🐐" : "Siz yutqazdingiz");
   $("resText").textContent = state.msg;
   $("result").classList.add("on");
   try { tg && tg.HapticFeedback.notificationOccurred(r === "win" ? "success" : "warning"); } catch (e) {}

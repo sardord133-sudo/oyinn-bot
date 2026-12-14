@@ -15,7 +15,7 @@ from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 log = logging.getLogger("oyin.stats")
 DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
 SQLITE_PATH = os.getenv("SQLITE_PATH", "reyting.db")
-GAME_KEYS = ("durak", "bura", "108", "shashka")
+GAME_KEYS = ("durak", "bura", "108", "shashka", "pogon", "domino")
 
 _pool = None
 _sqlite = None

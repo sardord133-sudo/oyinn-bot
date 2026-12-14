@@ -83,6 +83,8 @@ class Durak:
         self.taking = False
         self.passed = set()
         self.late_rounds = 0
+        self.last_out = {}       # o'yinchi qaysi karta bilan qo'lini tugatdi (Pogon uchun)
+        self.keep = {}           # bot saqlab turadigan karta: {o'rin: 6..11 yoki "12S"}
         self.finished = False
         self.outcome = None
         self.msg = f"{self.names[self.attacker]} birinchi yuradi (eng kichik kozir)"
@@ -167,12 +169,16 @@ class Durak:
                 self.hands[seat].remove(card)
                 self.table[i][1] = card
                 self.msg = f"{self.names[seat]} urdi"
+                if not self.hands[seat] and not self.deck:
+                    self.last_out[seat] = card
             else:
                 if not self._can_throw(seat, card):
                     raise GameError("Bu kartani tashlab bo'lmaydi")
                 self.hands[seat].remove(card)
                 self.table.append([card, None])
                 self.msg = f"{self.names[seat]} karta tashladi"
+                if not self.hands[seat] and not self.deck:
+                    self.last_out[seat] = card
             self.passed = set()
         elif t == "take":
             if seat != self.defender or self.taking or not self._undefended():
@@ -287,11 +293,15 @@ class Durak:
         }
 
     # ---- bot
+    def _is_keep(self, seat, c):
+        k = self.keep.get(seat)
+        return k is not None and (c == k if isinstance(k, str) else rank(c) == k)
+
     def bot_action(self, seat):
         if self.finished:
             return None
         h = self.hands[seat]
-        key = lambda c: (suit(c) == self.trump, rank(c))
+        key = lambda c: (self._is_keep(seat, c) and len(h) > 1, suit(c) == self.trump, rank(c))
         if seat == self.defender:
             undef = self._undefended()
             if self.taking or not undef:
@@ -304,6 +314,8 @@ class Durak:
                 sim.remove(opts[0])
             att = self.table[undef[0]][0]
             best = min([c for c in h if beats(att, c, self.trump)], key=key)
+            if self._is_keep(seat, best) and len(h) > 1 and len(self.deck) > 0:
+                return {"type": "take"}
             if (suit(best) == self.trump and suit(att) != self.trump and rank(best) >= 12
                     and len(self.deck) > 12 and len(self.table) <= 2):
                 return {"type": "take"}
@@ -895,4 +907,132 @@ class G108:
         return {"type": "pass"}
 
 
-GAMES = {"durak": Durak, "bura": Bura, "108": G108}
+# =================================================================== POGON
+
+POGON_STAGES = [6, 7, 8, 9, 10, 11, "12S"]
+POGON_LABEL = {6: "6", 7: "7", 8: "8", 9: "9", 10: "10", 11: "J", "12S": "Q♠"}
+
+
+class Pogon:
+    """Pogon — durak o'yinlari ketma-ket o'ynaladi. Har tomonning bosqichi bor:
+    6 → 7 → 8 → 9 → 10 → valet → pika dama. Durakdan chiqayotganda oxirgi tashlagan kartangiz
+    bosqich qiymatida bo'lsa (oxirgi bosqichda — aynan pika dama), keyingi bosqichga o'tasiz.
+    Pika damadan birinchi o'tgan tomon yutadi. 2 ga 2 rejimida bosqich jamoaniki."""
+    kind = "pogon"
+    MIN, MAX = 2, 4
+    HANDS = (4, 6)
+
+    def __init__(self, names, hand=6, teams=False, **_):
+        self.names = list(names)
+        self.n = len(names)
+        self.hand = hand if hand in self.HANDS else 6
+        self.teams = bool(teams) and self.n == 4
+        self.stage = [0] * self.n          # tomon (jamoa) bo'yicha: team(s) indeksida
+        self.round_no = 0
+        self.finished = False
+        self.outcome = None
+        self.summary = None
+        self._new_round()
+
+    def team(self, s):
+        return s % 2 if self.teams else s
+
+    def target(self, s):
+        i = self.stage[self.team(s)]
+        return POGON_STAGES[i] if i < len(POGON_STAGES) else None
+
+    def _new_round(self):
+        self.round_no += 1
+        self.d = Durak(self.names, hand=self.hand, teams=self.teams)
+        self.d.keep = {s: self.target(s) for s in range(self.n)}
+        self.phase = "play"
+        self.summary = None
+        self.msg = f"{self.round_no}-raund. " + self.d.msg
+
+    @property
+    def deck(self):
+        return self.d.deck
+
+    def act(self, seat, a):
+        if self.finished:
+            raise GameError("O'yin tugagan")
+        if a.get("type") == "next":
+            if self.phase != "round_end":
+                raise GameError("Raund hali tugamagan")
+            self._new_round()
+            return
+        if self.phase != "play":
+            raise GameError("Raund tugadi")
+        self.d.act(seat, a)
+        self.msg = self.d.msg
+        if self.d.finished:
+            self._end_round()
+
+    def _end_round(self):
+        rows, advanced = [], set()
+        sides = sorted({self.team(s) for s in range(self.n)})
+        for t in sides:
+            mem = [s for s in range(self.n) if self.team(s) == t]
+            before = self.stage[t]
+            tgt = POGON_STAGES[before] if before < len(POGON_STAGES) else None
+            hit = None
+            for s in mem:
+                c = self.d.last_out.get(s)
+                if c and tgt is not None and (c == tgt if isinstance(tgt, str) else rank(c) == tgt):
+                    hit = (s, c)
+            if hit and t not in advanced:
+                self.stage[t] += 1
+                advanced.add(t)
+            name = " + ".join(self.names[x] for x in mem)
+            lastc = ", ".join(cname(self.d.last_out[s]) for s in mem if s in self.d.last_out)
+            if hit:
+                note = f"{cname(hit[1])} bilan chiqdi — pogon! ⭐"
+            elif lastc:
+                note = f"oxirgi karta {lastc} — bosqich {POGON_LABEL[tgt] if tgt else ''} emas"
+            else:
+                note = "chiqa olmadi"
+            rows.append({"name": name, "add": "⬆" if hit else "·",
+                         "total": self._label(t), "note": note})
+        self.summary = rows
+        self.phase = "round_end"
+        champs = [t for t in sides if self.stage[t] >= len(POGON_STAGES)]
+        if champs:
+            self.finished = True
+            win_t = champs[0]
+            self.outcome = ["win" if self.team(s) == win_t else "lose" for s in range(self.n)]
+            self.msg = " va ".join(self.names[s] for s in range(self.n) if self.team(s) == win_t) + \
+                " pika damagacha yetdi — Pogon g'olibi! 🏆"
+        else:
+            self.msg = self.d.msg + (" · Bosqichdan o'tdi: " + ", ".join(
+                " + ".join(self.names[x] for x in range(self.n) if self.team(x) == t) for t in advanced)
+                if advanced else " · Hech kim bosqichdan o'tmadi")
+
+    def _label(self, t):
+        i = self.stage[t]
+        return POGON_LABEL[POGON_STAGES[i]] if i < len(POGON_STAGES) else "✓"
+
+    def view(self, seat):
+        v = self.d.view(seat)
+        sides = sorted({self.team(s) for s in range(self.n)})
+        v.update({
+            "game": "pogon", "round_no": self.round_no, "phase": self.phase,
+            "summary": self.summary, "msg": self.msg,
+            "finished": self.finished, "result": self.outcome[seat] if self.outcome else None,
+            "goal": self._label(self.team(seat)),
+            "board": {"title": "Pogon bosqichi", "rows": [
+                {"name": " + ".join(self.names[x] for x in range(self.n) if self.team(x) == t),
+                 "val": self._label(t), "me": t == self.team(seat)} for t in sides]},
+        })
+        if self.phase == "round_end":
+            v["buttons"] = [] if self.finished else [_btn("next", "▶️ Keyingi raund", "ok")]
+            v["my_turn"] = False
+            v["playable"] = []
+        return v
+
+    def bot_action(self, seat):
+        if self.finished or self.phase != "play":
+            return None
+        return self.d.bot_action(seat)
+
+
+GAMES = {"durak": Durak, "bura": Bura, "108": G108, "pogon": Pogon}
