@@ -29,6 +29,13 @@ SCHEMA = """CREATE TABLE IF NOT EXISTS oyin_stats(
 
 
 def _clean_pg_url(url):
+    # Neon ba'zan "psql 'postgresql://...'" ko'rinishida beradi — faqat manzilni ajratib olamiz
+    url = url.strip()
+    if url.lower().startswith("psql"):
+        url = url[4:].strip()
+    url = url.strip("'\" ")
+    if url.startswith("postgres://"):
+        url = "postgresql://" + url[len("postgres://"):]
     parts = urlsplit(url)
     q = [(k, v) for k, v in parse_qsl(parts.query) if k != "channel_binding"]
     return urlunsplit(parts._replace(query=urlencode(q)))
@@ -37,12 +44,19 @@ def _clean_pg_url(url):
 async def init():
     global _pool, _sqlite
     if DATABASE_URL:
-        import asyncpg
-        _pool = await asyncpg.create_pool(_clean_pg_url(DATABASE_URL), min_size=1, max_size=3)
-        async with _pool.acquire() as con:
-            await con.execute(SCHEMA)
-        log.info("Reyting: PostgreSQL ulandi")
-    else:
+        try:
+            import asyncpg
+            _pool = await asyncio.wait_for(
+                asyncpg.create_pool(_clean_pg_url(DATABASE_URL), min_size=1, max_size=3), timeout=20)
+            async with _pool.acquire() as con:
+                await con.execute(SCHEMA)
+            log.info("Reyting: PostgreSQL ulandi")
+            return
+        except Exception as e:  # noqa: BLE001 — baza ishlamasa ham bot ishlayversin
+            _pool = None
+            log.error("Reyting: DATABASE_URL ga ulanib bo'lmadi (%s: %s) — vaqtincha SQLite ishlatiladi",
+                      type(e).__name__, e)
+    if True:
         _sqlite = sqlite3.connect(SQLITE_PATH, check_same_thread=False)
         _sqlite.execute(SCHEMA)
         _sqlite.commit()
