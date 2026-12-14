@@ -202,6 +202,18 @@
   .opt .c .em{width:18px;height:18px}
   .opt .c.sel{border-color:var(--tag);color:var(--tag);background:rgba(47,111,179,.12)}
   .vishint{font-size:13px;color:var(--muted);margin:-6px 2px 0}
+  .rulesbox{display:flex;flex-direction:column;gap:2px}
+  .sw{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px dashed var(--line)}
+  .sw:last-child{border-bottom:0}
+  .sw .t{flex:1;min-width:0}
+  .sw .t b{display:block;font-size:15.5px}
+  .sw .t small{color:var(--muted);font-size:12.5px;line-height:1.25;display:block}
+  .tg{width:46px;height:28px;border-radius:14px;border:2px solid var(--line);position:relative;flex:none;background:var(--panel)}
+  body.dark .tg{border-color:#d8c8aa}
+  .tg::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;border:2px solid var(--text);transition:.2s}
+  .tg.on{background:var(--grad);border-color:transparent}
+  .tg.on::after{left:21px;border-color:#fff;background:#fff}
+  .seat.mate{border-color:rgba(106,162,230,.7);background:rgba(47,111,179,.18)}
   .gpick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
   .gpick button{background:var(--panel);border:2px solid var(--line);border-radius:12px;padding:7px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;font-family:var(--disp);font-weight:900;font-size:13px}
   body.dark .gpick button{border-color:#5a4a38}
@@ -585,10 +597,12 @@
     </div>
     <div class="shead" id="shHead"><span id="shEmo"></span><div><h2 id="shName"></h2><p class="sub" id="shSub"></p></div></div>
     <div class="opt" id="optPlayers"><div class="lbl">O'yinchilar</div>
-      <button class="c" data-p="2">1 ga 1</button><button class="c" data-p="3">3 kishilik</button><button class="c" data-p="4">4 kishilik</button></div>
+      <button class="c" data-p="2">1 ga 1</button><button class="c" data-p="3">3 kishilik</button><button class="c" data-p="4">4 kishilik</button><button class="c" data-p="22">2 ga 2</button></div>
     <div class="opt" id="optHand"><div class="lbl">Kartalar soni</div></div>
     <div class="opt" id="optTarget"><div class="lbl">Yutqazish chegarasi (jarima)</div>
       <button class="c" data-t="12">12</button><button class="c" data-t="16">16</button><button class="c" data-t="0">1 qo'l</button></div>
+    <div class="opt" id="optRules" style="display:none"><div class="lbl">Qoidalar</div>
+      <div class="rulesbox" id="rulesBox" style="width:100%"></div></div>
     <div class="opt" id="optLevel"><div class="lbl">Bot darajasi</div>
       <button class="c" data-l="1">Oson</button><button class="c" data-l="2">O'rta</button><button class="c" data-l="3">Qiyin</button></div>
     <div class="opt" id="optVis"><div class="lbl">Xona turi</div>
@@ -704,10 +718,10 @@ const $ = id => document.getElementById(id);
 const SYM = {S: "♠", H: "♥", D: "♦", C: "♣"};
 const RN = {11: "J", 12: "Q", 13: "K", 14: "A"};
 const GAMES = {
-  durak: {desc: "Oddiy durak: 2–4 kishi, har kim o'zi uchun. Oxirida kartasi qolgan durak bo'ladi.", tags: ["1 ga 1", "3 kishilik", "4 kishilik", "4 / 6 karta"], art: ["14S", "13H"], name: "Durak", emo: "joker", sub: "Klassik karta o'yini · 2–4 kishi", players: true, hands: [4, 6],
-    rules: "Har kimga 4 yoki 6 tadan karta, pastdagi ochiq karta — <b>kozir</b>. Hujumchi karta tashlaydi, keyingi o'yinchi (himoyachi) uni shu mastdagi kattaroq karta yoki kozir bilan uradi. Boshqalar stoldagi qiymatlardagi kartalarni qo'shib tashlashi mumkin. Hammasi urilsa — <b>Bito</b>, ura olmasangiz — <b>Olaman</b>. Koloda tugagach kartasi tugaganlar chiqadi, oxirida qolgan — <b>durak</b>."},
-  bura: {desc: "Ball yig'ish o'yini: 4 karta, kozir, urish yoki pas. 12 jarimaga birinchi yetgan yutqazadi.", tags: ["1 ga 1", "3 kishilik", "4 kishilik", "4 / 6 karta"], art: ["13D", "7S"], name: "Bura", emo: "fire", sub: "Ochko yig'ish · 2–4 kishi", players: true, hands: [4, 6], defHand: 4,
-    rules: "Har kimda 4 ta karta (xohlasangiz 6 ta). Ochkolar: tuz 11, o'nlik 10, korol 4, dama 3, valet 2. Yuruvchi bir xil mastdagi kartalar tashlaydi, qolganlar navbat bilan xuddi shuncha karta beradi. Stoldagi eng kuchli kombinatsiyani to'liq ursangiz — siz yetakchisiz, aks holda <b>pas</b> (kartalar yopiq tashlanadi). Oxirgi yetakchi hamma kartalarni oladi, ular uning oldiga <b>teskari</b> qo'yiladi. Ochkolar ko'rinmaydi — <b>yodda tuting!</b><br><b>Qo'l 36 ta karta tugaguncha</b> o'ynaladi, oxirida eng ko'p ochko to'plagan qo'lni yutadi. Qolganlarga jarima: <b>31+ ochko → +2</b>, <b>1–30 ochko → +4</b>, <b>0 ochko → +6</b>. Hamma karta kozir bo'lsa — <b>BURA</b>: qo'l darhol yutiladi, qolganlarga +4.<br>Jarimasi <b>12</b> (yoki 16) ga yetgan o'yinchi yutqazadi, eng kam jarimali — g'olib."},
+  durak: {desc: "Oddiy durak: 2–4 kishi, har kim o'zi uchun. Oxirida kartasi qolgan durak bo'ladi.", tags: ["1 ga 1", "3 kishilik", "2 ga 2", "4 / 6 karta"], art: ["14S", "13H"], name: "Durak", emo: "joker", sub: "Klassik karta o'yini · 2–4 kishi", players: true, hands: [4, 6],
+    rules: "Har kimga 4 yoki 6 tadan karta, pastdagi ochiq karta — <b>kozir</b>. Hujumchi karta tashlaydi, keyingi o'yinchi (himoyachi) uni shu mastdagi kattaroq karta yoki kozir bilan uradi. Boshqalar stoldagi qiymatlardagi kartalarni qo'shib tashlashi mumkin. Hammasi urilsa — <b>Bito</b>, ura olmasangiz — <b>Olaman</b>. Koloda tugagach kartasi tugaganlar chiqadi, oxirida qolgan — <b>durak</b>.<br><b>2 ga 2:</b> 1- va 3-o'yinchi, 2- va 4-o'yinchi sherik. Sherigingizga hujum qilinmaydi va siz unga karta tashlamaysiz. Oxirida kartasi qolgan o'yinchining jamoasi yutqazadi."},
+  bura: {desc: "Ball yig'ish o'yini: 4 karta, kozir, urish yoki pas. 12 jarimaga birinchi yetgan yutqazadi.", tags: ["1 ga 1", "3 kishilik", "2 ga 2", "4 / 6 karta"], art: ["13D", "7S"], name: "Bura", emo: "fire", sub: "Ochko yig'ish · 2–4 kishi", players: true, hands: [4, 6], defHand: 4,
+    rules: "Har kimda 4 ta karta (xohlasangiz 6 ta). Ochkolar: tuz 11, o'nlik 10, korol 4, dama 3, valet 2. Yuruvchi bir xil mastdagi kartalar tashlaydi, qolganlar navbat bilan xuddi shuncha karta beradi. Stoldagi eng kuchli kombinatsiyani to'liq ursangiz — siz yetakchisiz, aks holda <b>pas</b> (kartalar yopiq tashlanadi). Oxirgi yetakchi hamma kartalarni oladi, ular uning oldiga <b>teskari</b> qo'yiladi. Ochkolar ko'rinmaydi — <b>yodda tuting!</b><br><b>Qo'l 36 ta karta tugaguncha</b> o'ynaladi, oxirida eng ko'p ochko to'plagan qo'lni yutadi. Qolganlarga jarima: <b>31+ ochko → +2</b>, <b>1–30 ochko → +4</b>, <b>0 ochko → +6</b>. Hamma karta kozir bo'lsa — <b>BURA</b>: qo'l darhol yutiladi, qolganlarga +4.<br>Jarimasi <b>12</b> (yoki 16) ga yetgan o'yinchi yutqazadi, eng kam jarimali — g'olib.<br><b>2 ga 2:</b> 1- va 3-o'yinchi, 2- va 4-o'yinchi sherik. Sheriklarning ochkosi qo'shib hisoblanadi, jarima jamoaga yoziladi.<br><b>Navbatsiz yurish</b> (sozlamada yoqiladi): pishgan qo'l (hamma karta bir mast), Moskva (3 tuz + kozir tuz), konca (hamma karta tuz yoki 10)."},
   "108": {desc: "Kartalardan birinchi bo'lib qutuling va ochkoni 108 dan oshirmang. 6, 7, 8, Dama va Tuzning o'z kuchi bor.", tags: ["1 ga 1", "3 kishilik", "4 kishilik"], art: ["14C", "12H"], name: "108", emo: "hundred", sub: "108 da 0 ga qaytadi · 2–4 kishi", players: true, hands: [4, 6],
     rules: "Har kimga 4 yoki 6 tadan karta. Ochiq kartaga <b>mast yoki qiymati mos</b> karta tashlanadi. <b>Dama</b> — istalgan kartaga, mastni o'zingiz tanlaysiz.<br>6 — uni yopish kerak · 7 — keyingisi 1 ta oladi · 8 — 2 ta oladi va yurmaydi · <b>K♠</b> — 4 ta oladi va yurmaydi · Tuz — keyingisi yurmaydi.<br>Mos karta bo'lmasa 1 ta olasiz, baribir bo'lmasa — pas. Raund oxirida qo'ldagi ochkolar yoziladi: 6=6, 7=7, 8=8, 9=0, 10=10, J=2, Q=3, K=4, A=11. Dama bilan tugatsangiz −20 (pika dama −40). Roppa-rosa <b>108</b> — 0 ga qaytadi, 108 dan oshsa — chiqasiz."},
   shashka: {desc: "Rus shashkasi: urish majburiy, dama uzoqqa yuradi.", tags: ["1 ga 1", "Bot bilan"], art: null, name: "Shashka", emo: "black", sub: "Rus shashkasi · 8×8 · 2 kishi", players: false, hands: null,
@@ -760,8 +774,9 @@ function handle(m) {
     const l = $("waitList"); l.innerHTML = "";
     for (let i = 0; i < m.size; i++) {
       const d = document.createElement("div");
-      if (m.names[i]) { d.appendChild(emImg("check")); d.append(" " + m.names[i]); }
-      else { d.className = "empty2"; d.appendChild(emImg("hourglass")); d.append(" bo'sh joy"); }
+      const tl = m.opts && m.opts.teams ? (i % 2 ? " · B jamoa" : " · A jamoa") : "";
+      if (m.names[i]) { d.appendChild(emImg("check")); d.append(" " + m.names[i] + tl); }
+      else { d.className = "empty2"; d.appendChild(emImg("hourglass")); d.append(" bo'sh joy" + tl); }
       l.appendChild(d);
     }
     $("btnFill").style.display = m.host ? "" : "none";
@@ -895,14 +910,23 @@ function joinRoom(c) { room = c; state = null; lastGen = null; send({t: "join", 
 // ---------- o'yin / xona sozlash oynasi ----------
 // "standart" sozlamalar — har safar oyna ochilganda shular tanlangan turadi
 const DEF = {p: 2, h: 6, t: 12, v: 1, l: 2};
+const BURA_RULES = [
+  {k: "majburiy", d: false, t: "Urish majburiy", s: "Urish mumkin bo'lsa, pas qilib bo'lmaydi"},
+  {k: "navbatsiz", d: true, t: "Pishgan qo'l navbatsiz yuradi", s: "Hamma kartasi bir xil mastli o'yinchi birinchi yuradi"},
+  {k: "moskva", d: false, t: "Moskva navbatsiz yuradi", s: "3 ta tuz, biri kozir tuzi — shunday qo'l birinchi yuradi"},
+  {k: "konca", d: false, t: "Konca navbatsiz yuradi", s: "Hamma kartasi tuz yoki 10 (aralash ham bo'ladi) — birinchi yuradi"},
+];
+let optR = {};
 let optT = DEF.t, optV = DEF.v, optL = DEF.l, sheetMode = "game";
 function resetOpts() {
   const hs = GAMES[sheetGame] && GAMES[sheetGame].hands;
   optP = DEF.p; optH = hs ? (GAMES[sheetGame].defHand || hs[hs.length - 1]) : DEF.h; optT = DEF.t; optV = DEF.v; optL = DEF.l;
+  optR = Object.fromEntries(BURA_RULES.map(r => [r.k, r.d]));
 }
 function optsLabel(game, o, size) {
   const parts = [];
-  if (size && GAMES[game].players) parts.push(size + " kishi");
+  if (o && o.teams) parts.push("2 ga 2");
+  else if (size && GAMES[game].players) parts.push(size + " kishi");
   if (o && o.hand) parts.push(o.hand + " karta");
   if (o && game === "bura" && o.target !== undefined) parts.push(o.target ? "jarima " + o.target : "1 qo'l");
   return parts.join(" · ");
@@ -921,6 +945,22 @@ function fillSheet() {
     oh.appendChild(b);
   });
   $("optTarget").style.display = sheetGame === "bura" ? "" : "none";
+  $("optRules").style.display = sheetGame === "bura" ? "" : "none";
+  const two = document.querySelector('[data-p="22"]');
+  two.style.display = (sheetGame === "bura" || sheetGame === "durak") ? "" : "none";
+  if (optP === 22 && two.style.display === "none") optP = 2;
+  if (!Object.keys(optR).length) optR = Object.fromEntries(BURA_RULES.map(r => [r.k, r.d]));
+  const rb = $("rulesBox"); rb.innerHTML = "";
+  BURA_RULES.forEach(r => {
+    const row = document.createElement("div"); row.className = "sw";
+    const t = document.createElement("div"); t.className = "t";
+    const b = document.createElement("b"); b.textContent = r.t;
+    const sm = document.createElement("small"); sm.textContent = r.s;
+    t.append(b, sm);
+    const tgl = document.createElement("button"); tgl.className = "tg" + (optR[r.k] ? " on" : "");
+    tgl.onclick = () => { optR[r.k] = !optR[r.k]; tgl.classList.toggle("on", optR[r.k]); haptic(); };
+    row.append(t, tgl); rb.appendChild(row);
+  });
   document.querySelectorAll("[data-gp]").forEach(b => b.classList.toggle("sel", b.dataset.gp === sheetGame));
   markOpts();
 }
@@ -962,7 +1002,8 @@ function createGame(mode) {
   const G = GAMES[sheetGame];
   $("sheet").classList.remove("on");
   state = null; lastGen = null;
-  send({t: "create", game: sheetGame, mode, size: G.players ? optP : 2, hand: G.hands ? optH : 0,
+  send({t: "create", game: sheetGame, mode, size: G.players ? (optP === 22 ? 4 : optP) : 2, hand: G.hands ? optH : 0,
+        teams: optP === 22, rules: sheetGame === "bura" ? optR : undefined,
         target: sheetGame === "bura" ? optT : 0, public: mode === "friend" ? !!optV : false, level: optL});
 }
 $("shBot").onclick = () => createGame("bot");
@@ -1151,7 +1192,7 @@ function pileEl(n) {
 }
 function seatEl(p, showCount) {
   const d = document.createElement("div");
-  d.className = "seat" + (p.turn ? " turn" : "") + (p.out ? " out" : "");
+  d.className = "seat" + (p.turn ? " turn" : "") + (p.out ? " out" : "") + (p.mate ? " mate" : "");
   d.dataset.name = p.name;
   const vc = document.createElement("span"); vc.className = "vc"; vc.textContent = "🔊"; d.appendChild(vc);
   d.appendChild(avatarEl(p.name.replace(/^🤖\s*/, "") || "B"));
@@ -1159,7 +1200,7 @@ function seatEl(p, showCount) {
   const nm = document.createElement("div"); nm.className = "nm"; nm.textContent = p.name.replace(/^🤖\s*/, ""); d.appendChild(nm);
   if (showCount) { const mi = document.createElement("div"); mi.className = "mini"; mi.innerHTML = `<i></i>${p.count}`; d.appendChild(mi); }
   if (p.pile) d.appendChild(pileEl(p.pile));
-  const inf = document.createElement("div"); inf.className = "inf"; inf.textContent = (p.out ? "chiqdi · " : "") + (p.info || ""); d.appendChild(inf);
+  const inf = document.createElement("div"); inf.className = "inf"; inf.textContent = (p.out ? "chiqdi · " : "") + (p.mate ? "🤝 sherik " : "") + (p.info || ""); d.appendChild(inf);
   return d;
 }
 function others(s) {
@@ -1229,7 +1270,7 @@ function renderBoardScore(b) {
     d.className = "sc" + (r.me ? " me" : "") + (r.out ? " out" : "");
     if (prevBoard[r.name] !== undefined && prevBoard[r.name] !== r.val) d.classList.add("up");
     const v = document.createElement("b"); v.textContent = r.val;
-    d.append((r.me ? "Siz" : r.name.replace(/^🤖\s*/, "")) + ": ", v);
+    d.append((r.me ? (s.teams ? "Sizlar" : "Siz") : r.name.replace(/🤖\s*/g, "")) + ": ", v);
     el.appendChild(d); now[r.name] = r.val;
   });
   const lim = document.createElement("span"); lim.className = "lim";
@@ -1328,7 +1369,7 @@ function renderBura(s) {
   if (s.my_turn) {
     if (s.mode === "lead") {
       const same = selected.length && selected.every(c => c.slice(-1) === selected[0].slice(-1));
-      addBtn(selected.length ? `▶ Yurish (${selected.length})` : "Karta tanlang (1–3, bir mast)", "",
+      addBtn(selected.length ? `▶ Yurish (${selected.length})` : `Karta tanlang (1–${s.hand.length}, bir mast)`, "",
         () => { act({type: "lead", cards: selected}); selected = []; }, !same);
     } else {
       const best = [...s.plays].reverse().find(p => p.cards);
@@ -1339,9 +1380,9 @@ function renderBura(s) {
       if (hits) {
         addBtn("⚔️ Urish", "ok", () => { act({type: "respond", cards: selected}); selected = []; });
       } else if (canAny) {
-        addBtn(full ? "Bu kartalar ura olmaydi" : `Uradigan ${s.need} ta kartani tanlang`, "", () => {}, true);
+        addBtn(s.must_beat ? "Urish majburiy — uradigan kartani tanlang" : (full ? "Bu kartalar ura olmaydi" : `Uradigan ${s.need} ta kartani tanlang`), "", () => {}, true);
       }
-      if (!hits) {
+      if (!hits && !(s.must_beat && canAny)) {
         addBtn(full ? "🏳️ Pas (yopiq tashlash)" : "🏳️ Pas", "warn", () => {
           const disc = full ? selected : cheapest(s.hand, s.need, s.trump);
           act({type: "respond", cards: disc}); selected = [];
@@ -1357,7 +1398,7 @@ function renderBura(s) {
       haptic();
       if (selected.includes(c)) selected = selected.filter(x => x !== c);
       else {
-        const max = s.mode === "lead" ? 3 : s.need;
+        const max = s.mode === "lead" ? s.hand.length : s.need;
         if (s.mode === "lead" && selected.length && selected[0].slice(-1) !== c.slice(-1)) selected = [];
         if (selected.length >= max) selected.shift();
         selected.push(c);

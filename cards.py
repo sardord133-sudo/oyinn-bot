@@ -65,10 +65,11 @@ class Durak:
     MIN, MAX = 2, 4
     HANDS = (4, 6)
 
-    def __init__(self, names, hand=6, **_):
+    def __init__(self, names, hand=6, teams=False, **_):
         self.hand = hand if hand in self.HANDS else 6
         self.names = list(names)
         self.n = len(names)
+        self.teams = bool(teams) and self.n == 4     # 2 ga 2: 0+2 va 1+3 sheriklar
         self.deck = new_deck()
         self.trump_card = self.deck[0]          # eng pastdagi karta — kozir, oxirida olinadi
         self.trump = suit(self.trump_card)
@@ -77,7 +78,7 @@ class Durak:
             self._refill(s)
         low = [min([rank(c) for c in h if suit(c) == self.trump] or [99]) for h in self.hands]
         self.attacker = low.index(min(low)) if min(low) < 99 else random.randrange(self.n)
-        self.defender = self._next_active(self.attacker)
+        self.defender = self._next_defender(self.attacker)
         self.table = []          # [[hujum, himoya yoki None], ...]
         self.taking = False
         self.passed = set()
@@ -97,6 +98,17 @@ class Durak:
                 return j
         return None
 
+    def _opp(self, a, b):
+        return not self.teams or (a % 2) != (b % 2)
+
+    def _next_defender(self, att):
+        """Hujumchidan keyingi faol raqib (2 ga 2 da sherik o'tkazib yuboriladi)."""
+        for k in range(1, self.n):
+            j = (att + k) % self.n
+            if self._active(j) and self._opp(att, j):
+                return j
+        return None
+
     def _refill(self, seat):
         h = self.hands[seat]
         while len(h) < self.hand and self.deck:
@@ -106,7 +118,7 @@ class Durak:
         return [i for i, p in enumerate(self.table) if p[1] is None]
 
     def _can_throw(self, seat, card):
-        if seat == self.defender:
+        if seat == self.defender or not self._opp(seat, self.defender):
             return False
         if not self.table:
             return seat == self.attacker
@@ -202,6 +214,12 @@ class Durak:
         for s in order:
             self._refill(s)
         active = [s for s in range(self.n) if self._active(s)]
+        if self.teams and len(active) > 1 and len({s % 2 for s in active}) == 1:
+            lose_t = active[0] % 2          # faqat bir jamoa qoldi — u yutqazadi
+            self.finished = True
+            self.outcome = ["lose" if s % 2 == lose_t else "win" for s in range(self.n)]
+            self.msg = " va ".join(self.names[s] for s in range(self.n) if s % 2 == lose_t) + " — durak bo'ldi 😅"
+            return
         if len(active) > 1 and self.late_rounds > 80:
             self.finished = True
             self.outcome = ["draw"] * self.n
@@ -211,7 +229,10 @@ class Durak:
             self.finished = True
             if active:
                 d = active[0]
-                self.outcome = ["lose" if s == d else "win" for s in range(self.n)]
+                if self.teams:
+                    self.outcome = ["lose" if s % 2 == d % 2 else "win" for s in range(self.n)]
+                else:
+                    self.outcome = ["lose" if s == d else "win" for s in range(self.n)]
                 self.msg = f"{self.names[d]} durak bo'ldi 😅"
             else:
                 self.outcome = ["draw"] * self.n
@@ -221,8 +242,11 @@ class Durak:
             nxt = self._next_active(self.defender)
         else:
             nxt = self.defender if self._active(self.defender) else self._next_active(self.defender)
+        if self._next_defender(nxt) is None:          # 2 ga 2: bu o'yinchining raqibi qolmagan
+            nxt = next(j for j in ((nxt + k) % self.n for k in range(1, self.n))
+                       if self._active(j) and self._next_defender(j) is not None)
         self.attacker = nxt
-        self.defender = self._next_active(nxt)
+        self.defender = self._next_defender(nxt)
 
     # ---- ko'rinish
     def view(self, seat):
@@ -239,7 +263,8 @@ class Durak:
         for s in range(self.n):
             tag = "⚔️" if s == self.attacker else "🛡" if s == self.defender else ""
             players.append({"name": self.names[s], "count": len(self.hands[s]), "info": tag,
-                            "turn": s in turns, "out": not self._active(s)})
+                            "turn": s in turns, "out": not self._active(s),
+                            "mate": self.teams and s != seat and s % 2 == seat % 2})
         buttons = []
         if not self.finished:
             if seat == self.defender and undef and not self.taking:
@@ -247,14 +272,15 @@ class Durak:
             if seat != self.defender and self._waiting_attackers() and seat not in self.passed:
                 label = "✅ Bo'ldi" if self.taking else ("✅ Bito" if seat == self.attacker else "✋ Pas")
                 buttons.append(_btn("done", label, "ok"))
-        role = "⚔️ hujum" if seat == self.attacker else "🛡 himoya" if seat == self.defender else "➕ qo'shadi"
+        role = ("⚔️ hujum" if seat == self.attacker else "🛡 himoya" if seat == self.defender
+                else ("🤝 sherik" if not self._opp(seat, self.defender) else "➕ qo'shadi"))
         return {
             "game": "durak", "seat": seat, "players": players,
             "hand": sort_hand(self.hands[seat], self.trump),
             "playable": self.legal_cards(seat),
             "deck": len(self.deck), "trump": self.trump,
             "trump_card": self.trump_card if self.deck else None,
-            "table": self.table, "role": role,
+            "table": self.table, "role": role, "teams": self.teams,
             "my_turn": seat in turns, "buttons": buttons,
             "msg": self.msg, "finished": self.finished,
             "result": self.outcome[seat] if self.outcome else None,
@@ -311,6 +337,14 @@ def bpts(c):
     return BURA_POINTS.get(rank(c), 0)
 
 
+BURA_RULES = {           # Bura qo'shimcha qoidalari (standart qiymatlari)
+    "majburiy": False,   # urish mumkin bo'lsa, pas qilib bo'lmaydi
+    "navbatsiz": True,   # hamma kartasi bir xil mastli ("pishgan qo'l") — navbatsiz birinchi yuradi
+    "moskva": False,     # 3 ta tuz, biri kozir tuzi — navbatsiz birinchi yuradi
+    "konca": False,      # hamma kartasi tuz yoki 10 — navbatsiz birinchi yuradi
+}
+
+
 class Bura:
     """Bura, 2–4 kishi. Har kimda 4 (yoki 6) ta karta. Qo'l 36 karta tugaguncha o'ynaladi,
     oxirida eng ko'p ochko to'plagan qo'lni yutadi.
@@ -327,11 +361,14 @@ class Bura:
     TARGETS = (12, 16, 0)
     HANDS = (4, 6)
 
-    def __init__(self, names, target=12, hand=4, **_):
+    def __init__(self, names, target=12, hand=4, rules=None, teams=False, **_):
         self.hand = hand if hand in self.HANDS else 4
         self.names = list(names)
         self.n = len(names)
         self.target = target if target in self.TARGETS else 12
+        rules = rules if isinstance(rules, dict) else {}
+        self.rules = {k: bool(rules.get(k, d)) for k, d in BURA_RULES.items()}
+        self.teams = bool(teams) and self.n == 4      # 2 ga 2: 0+2 va 1+3 sheriklar
         self.pen = [0] * self.n
         self.hand_no = 0
         self.finished = False
@@ -361,6 +398,32 @@ class Bura:
         pre = f"{self.hand_no}-qo'l. " if self.target else ""
         self.msg = f"{pre}{self.names[self.leader]} birinchi yuradi"
         self._check_bura()
+        if self.phase == "play":
+            self._out_of_turn(pre)
+
+    def team(self, s):
+        return s % 2 if self.teams else s
+
+    def _special(self, h):
+        """Navbatsiz yurish huquqini beradigan qo'l (sababi) yoki None."""
+        if len(h) < self.hand:
+            return None
+        r = self.rules
+        if r["navbatsiz"] and len({suit(c) for c in h}) == 1:
+            return "pishgan qo'l"
+        if r["moskva"] and sum(rank(c) == 14 for c in h) >= 3 and f"14{self.trump}" in h:
+            return "Moskva"
+        if r["konca"] and all(rank(c) in (14, 10) for c in h):
+            return f"{self.hand} konca"
+        return None
+
+    def _out_of_turn(self, pre=""):
+        for s in self._order(self.leader):
+            why = self._special(self.hands[s])
+            if why:
+                self.leader = s
+                self.msg = f"{pre}{self.names[s]}: {why} — navbatsiz yuradi ⚡"
+                return
 
     def _order(self, s):
         return [(s + k) % self.n for k in range(self.n)]
@@ -382,7 +445,13 @@ class Bura:
     def _win(self, seat, msg, bura=False):
         self._end_hand([seat], msg, bura)
 
+    def _team_points(self, s):
+        return sum(self.points[x] for x in range(self.n) if self.team(x) == self.team(s))
+
     def _end_hand(self, winners, msg, bura=False):
+        if self.teams:          # sherik ham yutgan hisoblanadi
+            wt = {self.team(w) for w in winners}
+            winners = [s for s in range(self.n) if self.team(s) in wt]
         if not self.target:                       # bitta qo'l
             self.finished = True
             self.phase = "done"
@@ -394,7 +463,7 @@ class Bura:
             return
         rows = []
         for s in range(self.n):
-            p = self.points[s]
+            p = self._team_points(s) if self.teams else self.points[s]
             if s in winners:
                 add = 0
             elif bura:
@@ -411,7 +480,8 @@ class Bura:
             low = min(self.pen)
             best = [s for s in range(self.n) if self.pen[s] == low]
             self.finished = True
-            self.outcome = [("win" if len(best) == 1 else "draw") if s in best else "lose" for s in range(self.n)]
+            single = len({self.team(b) for b in best}) == 1
+            self.outcome = [("win" if single else "draw") if s in best else "lose" for s in range(self.n)]
             out = ", ".join(self.names[s] for s in range(self.n) if self.pen[s] >= self.target)
             self.msg = f"{msg}. {out} {self.target} jarimaga yetdi — partiya tugadi"
         else:
@@ -463,9 +533,13 @@ class Bura:
             k = len(self.plays[0]["cards"])
             if len(cards) != k:
                 raise GameError(f"{k} ta karta tanlang")
+            target = self._best_cards()
+            beat = self._beats_all(target, cards)
+            if (not beat and self.rules["majburiy"]
+                    and any(self._beats_all(target, c) for c in combinations(self.hands[seat], k))):
+                raise GameError("Urish majburiy: ura oladigan kartalaringiz bor")
             for c in cards:
                 self.hands[seat].remove(c)
-            beat = self._beats_all(self._best_cards(), cards)
             self.plays.append({"seat": seat, "cards": cards, "beat": beat})
             if beat:
                 self.best = seat
@@ -491,8 +565,9 @@ class Bura:
         for s in self._order(w):
             self._refill(s)
         if not self.deck and any(not h for h in self.hands):
-            top = max(self.points)
-            winners = [s for s in range(self.n) if self.points[s] == top]
+            pts = [self._team_points(s) for s in range(self.n)] if self.teams else self.points
+            top = max(pts)
+            winners = [s for s in range(self.n) if pts[s] == top]
             who = " va ".join(self.names[s] for s in winners)
             self._end_hand(winners, f"Kartalar tugadi. Eng ko'p ochko: {who} ({top}) 🏆")
             return
@@ -509,7 +584,8 @@ class Bura:
         pile = [0 if t == 0 else min(4, 1 + t // 7) for t in self.taken]
         players = [{"name": self.names[s], "count": len(self.hands[s]),
                     "info": "" if self.target else (f"{self.points[s]} ochko" if fin else ""),
-                    "turn": s == turn, "out": False, "pile": pile[s]}
+                    "turn": s == turn, "out": False, "pile": pile[s],
+                    "mate": self.teams and s != seat and self.team(s) == self.team(seat)}
                    for s in range(self.n)]
         buttons = []
         if self.phase == "hand_end" and not self.finished:
@@ -533,8 +609,13 @@ class Bura:
             "pen": self.pen[seat], "hand_no": self.hand_no,
             "reveal": [{"name": self.names[s], "seat": s, "cards": self.taken_cards[s], "points": self.points[s]}
                        for s in range(self.n)] if fin else None,
-            "board": {"title": f"Jarima · {self.target} gacha", "rows": [
-                {"name": self.names[s], "val": self.pen[s], "me": s == seat} for s in range(self.n)]} if self.target else None,
+            "board": ({"title": f"Jarima · {self.target} gacha", "rows": [
+                {"name": " + ".join(self.names[x] for x in range(self.n) if self.team(x) == t),
+                 "val": self.pen[t], "me": t == self.team(seat)} for t in (0, 1)]} if self.teams else
+                {"title": f"Jarima · {self.target} gacha", "rows": [
+                    {"name": self.names[s], "val": self.pen[s], "me": s == seat} for s in range(self.n)]}) if self.target else None,
+            "teams": self.teams, "rules": self.rules,
+            "must_beat": self.rules["majburiy"],
             "msg": self.msg, "finished": self.finished,
             "result": self.outcome[seat] if self.outcome else None,
         }
@@ -565,8 +646,16 @@ class Bura:
                     best, best_cost = list(combo), cost
         table_pts = sum(bpts(c) for p in self.plays for c in p["cards"])
         uses_trump = best is not None and any(suit(c) == tr for c in best)
-        if best and (table_pts > 0 or not uses_trump or not self.deck):
+        if best and self.rules["majburiy"]:
             return {"type": "respond", "cards": best}
+        partner_wins = self.teams and self.team(self.best) == self.team(seat)
+        if best and not partner_wins and (table_pts > 0 or not uses_trump or not self.deck):
+            return {"type": "respond", "cards": best}
+        if partner_wins:          # sherik yutyapti — unga ochkoli kartalarni "qo'shib" beramiz
+            give = sorted(h, key=lambda c: (suit(c) == tr, -bpts(c)))[:k]
+            if self._beats_all(target, give) and self.rules["majburiy"]:
+                return {"type": "respond", "cards": give}
+            return {"type": "respond", "cards": give}
         disc = sorted(h, key=lambda c: (suit(c) == tr, bpts(c), rank(c)))[:k]
         return {"type": "respond", "cards": disc}
 

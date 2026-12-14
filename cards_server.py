@@ -165,6 +165,8 @@ def _random_action(g, seat):
         h = v["hand"]
         if v["mode"] == "lead":
             return {"type": "lead", "cards": [random.choice(h)]}
+        if v.get("must_beat"):
+            return None          # urish majburiy — tasodifiy javob noto'g'ri bo'lishi mumkin
         return {"type": "respond", "cards": random.sample(h, v["need"])}
     acts = [{"type": b["id"]} for b in v.get("buttons", []) if b["id"] != "next"]
     for c in v.get("playable", []):
@@ -342,6 +344,10 @@ async def ws_handler(request):
                         except (TypeError, ValueError):
                             v = allowed[0] if key == "target" else allowed[-1]
                         room.opts[key] = v if v in allowed else (allowed[0] if key == "target" else allowed[-1])
+                if data.get("teams") and size == 4 and kind in ("bura", "durak"):
+                    room.opts["teams"] = True            # 2 ga 2: 1- va 3-o'rin, 2- va 4-o'rin sheriklar
+                if kind == "bura" and isinstance(data.get("rules"), dict):
+                    room.opts["rules"] = {k: bool(data["rules"][k]) for k in cards.BURA_RULES if k in data["rules"]}
                 room.public = data.get("public", True) is not False
                 try:
                     room.level = max(1, min(3, int(data.get("level") or 2)))
