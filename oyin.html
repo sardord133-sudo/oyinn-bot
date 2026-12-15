@@ -1781,12 +1781,21 @@ function refillAnim(prev) {
   const targets = [];
   // tartib: avval raqiblar (navbat bo'yicha), keyin siz — har biri dona-dona
   const n = s.players.length;
-  for (let k = 1; k < n; k++) {
-    const seat = (s.seat + k) % n;
-    const inc = Math.max(0, s.players[seat].count - (prev.counts[seat] || 0));
-    for (let j = 0; j < inc && total > 0; j++, total--) targets.push({el: seatEls[seat], me: false});
+  // haqiqiy tarqatishdek: yutgandan boshlab navbat bilan bittadan
+  const start = s.last && s.last.winner_seat != null ? s.last.winner_seat : s.seat;
+  const left = {};
+  for (let k = 0; k < n; k++) left[k] = k === s.seat ? mineNew.length : Math.max(0, s.players[k].count - (prev.counts[k] || 0));
+  let mi = 0, more = true;
+  while (more && total > 0) {
+    more = false;
+    for (let k = 0; k < n && total > 0; k++) {
+      const seat = (start + k) % n;
+      if (left[seat] > 0) {
+        left[seat]--; total--; more = true;
+        targets.push(seat === s.seat ? {el: mineNew[mi++], me: true} : {el: seatEls[seat], me: false});
+      }
+    }
   }
-  mineNew.slice(0, Math.max(0, total)).forEach(el => targets.push({el, me: true}));
   if (!targets.length) return;
   mineNew.forEach(el => el.style.visibility = "hidden");
   // oxirgi tarqatish: kolodaning eng tagidagi ochiq kozir karta ham kimgadir o'tadi

@@ -406,8 +406,7 @@ class Bura:
         self._noted = False
         self.hands = [[] for _ in range(self.n)]
         self.leader = leader
-        for s in self._order(self.leader):
-            self._refill(s)
+        self._deal_round(self.leader)
         self.points = [0] * self.n
         self.taken = [0] * self.n      # olingan kartalar (faqat taxlam ko'rinadi, soni emas)
         self.taken_cards = [[] for _ in range(self.n)]   # qo'l oxirida ochib sanash uchun
@@ -450,10 +449,20 @@ class Bura:
     def _order(self, s):
         return [(s + k) % self.n for k in range(self.n)]
 
-    def _refill(self, seat):
-        h = self.hands[seat]
-        while len(h) < self.hand and self.deck:
-            h.append(self.deck.pop())
+    def _deal_round(self, start):
+        """Haqiqiy tarqatish kabi: yutgandan boshlab navbat bilan BITTADAN karta.
+        Koloda yetmasa ham qolgan kartalar teng bo'linadi — hammada karta baravar qoladi."""
+        while self.deck:
+            gave = False
+            for s in self._order(start):
+                if self.deck and len(self.hands[s]) < self.hand:
+                    self.hands[s].append(self.deck.pop())
+                    gave = True
+            if not gave:
+                break
+        self._check_switch()
+
+    def _check_switch(self):
         if self.hidden and not self.deck and not self.switched:
             # oxirgi (yopiq) karta chiqdi — kozir unga almashadi
             self.switched = True
@@ -593,8 +602,7 @@ class Bura:
         self.msg = f"{self.names[w]} kartalarni oldi"
         self.plays, self.best = [], None
         self.leader = w
-        for s in self._order(w):
-            self._refill(s)
+        self._deal_round(w)
         if self.switch_note and self.switched and not self.deck and self.trick_no and not getattr(self, "_noted", False):
             self._noted = True
             self.msg += " · " + self.switch_note
