@@ -223,6 +223,7 @@ async def _broadcast(src, status):
 async def on_startup(bot: Bot):
     me = await bot.get_me()
     cards_server.BOT_USERNAME = me.username or ""          # ulashish havolalari uchun
+    cards_server.BOT = bot                                  # o'yinchilarning profil rasmlari uchun
     await bot.set_my_commands([
         BotCommand(command="start", description="Boshlash"),
         BotCommand(command="oyin", description="🎮 O'yinlar"),

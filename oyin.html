@@ -76,6 +76,8 @@
   .ava{width:46px;height:46px;border-radius:50%;background:var(--grad);color:#fff;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:900;flex:none;overflow:hidden;box-shadow:var(--shadow2);font-family:var(--disp)}
   .ava img{width:100%;height:100%;object-fit:cover}
   .ava.sm{width:34px;height:34px;font-size:14px}
+  .ava.xs{width:28px;height:28px;font-size:12px;box-shadow:none;display:inline-flex;vertical-align:middle;margin-right:6px}
+  .pod .ava{width:44px;height:44px;font-size:18px;margin-top:-2px;border:2px solid #fff}
   .hi{font-family:var(--disp);font-size:24px;font-weight:900;line-height:1.1}
   .themebtn{margin-left:auto;width:44px;height:44px;border-radius:14px;background:var(--panel);display:flex;align-items:center;justify-content:center;flex:none}
   .themebtn .em{width:28px;height:28px;transition:transform .45s cubic-bezier(.2,1.4,.4,1)}
@@ -232,8 +234,9 @@
   #wait h2{margin:0;font-size:24px}
   .code{font-family:var(--disp);font-size:42px;font-weight:900;letter-spacing:9px;color:var(--text);background:#fffdf6;padding:8px 22px;transform:rotate(-1.5deg);box-shadow:var(--shadow);color:#1f1813}
   .plist{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
-  .plist div{background:var(--panel);border-radius:12px;padding:6px 12px;font-size:14px;display:flex;align-items:center;gap:6px;font-family:var(--disp);font-weight:700}
-  .plist div.empty2{opacity:.55}
+  .plist>div{background:var(--panel);border-radius:12px;padding:6px 12px;font-size:14px;display:flex;align-items:center;gap:6px;font-family:var(--disp);font-weight:700}
+  .plist>div.empty2{opacity:.55}
+  .plist .ava.xs{margin-right:0;padding:0}
   .tag{display:inline-flex;align-items:center;gap:5px;background:var(--panel);border-radius:999px;padding:6px 12px;font-size:13px}
   .tag .em{width:18px;height:18px}
   #wait .btn{max-width:330px}
@@ -975,7 +978,7 @@ function act(a) { send({t: "act", action: a}); }
 function haptic(k) { try { tg && tg.HapticFeedback.impactOccurred(k || "light"); } catch (e) {} }
 
 function handle(m) {
-  if (m.t === "me") { myStats = m.stats; renderMe(); }
+  if (m.t === "me") { myStats = m.stats; renderMe(); if (m.av && m.av !== MY_AV) { MY_AV = m.av; refreshMyAva(); } }
   else if (m.t === "chat") onChat(m, true);
   else if (m.t === "chat_hist") { $("chatList").innerHTML = ""; (m.list || []).forEach(x => onChat(x, false)); }
   else if (m.t === "voice") onVoice(m);
@@ -994,7 +997,12 @@ function handle(m) {
     for (let i = 0; i < m.size; i++) {
       const d = document.createElement("div");
       const tl = m.opts && m.opts.teams ? (i % 2 ? " · B jamoa" : " · A jamoa") : "";
-      if (m.names[i]) { d.appendChild(emImg("check")); d.append(" " + m.names[i] + tl); }
+      if (m.names[i]) {
+        const nm = m.names[i];
+        if (/^🤖/.test(nm)) d.appendChild(emImg("robot"));
+        else d.appendChild(avatarEl(nm, avaUrl(m.avas && m.avas[i]), "xs"));
+        d.append(nm.replace(/^🤖\s*/, "") + tl);
+      }
       else { d.className = "empty2"; d.appendChild(emImg("hourglass")); d.append(" bo'sh joy" + tl); }
       l.appendChild(d);
     }
@@ -1008,6 +1016,7 @@ function handle(m) {
     const newGame = m.gen !== lastGen || newHand;
     lastGen = m.gen;
     room = m.code; kind = m.kind; state = m.state; curLevel = m.level || 2; humans = m.humans || 1;
+    if (m.avas && state.players) state.players.forEach((p, i) => { p.av = m.avas[i]; });
     selected = selected.filter(c => (state.hand || []).includes(c));
     if (!state.my_turn) path = [];
     show(state.game === "shashka" ? "board" : "game");
@@ -1065,14 +1074,33 @@ function stopRooms() { clearInterval(roomsTimer); roomsTimer = null; }
 document.querySelectorAll(".nav button").forEach(b => b.onclick = () => { haptic(); setTab(b.dataset.tab); });
 
 // ---------- bosh sahifa ----------
+// Telegram profil rasmi: server bot orqali olib beradi; rasm bo'lmasa — ismning birinchi harfi
+let MY_AV = null;
+const avaOk = new Set(), avaBad = new Set();
+function avaUrl(tok) { return tok ? "/oyin/ava/" + encodeURIComponent(tok) : null; }
+function myPhoto() { return (user && user.photo_url) || avaUrl(MY_AV); }
+function initialOf(name) { const t = (name || "?").trim(); return t ? [...t][0].toUpperCase() : "?"; }
 function avatarEl(name, photo, cls) {
   const d = document.createElement("div"); d.className = "ava " + (cls || "");
-  if (photo) { const i = document.createElement("img"); i.src = photo; i.onerror = () => { d.textContent = (name || "?")[0].toUpperCase(); }; d.appendChild(i); }
-  else d.textContent = (name || "?").trim()[0] ? (name || "?").trim()[0].toUpperCase() : "?";
+  if (photo && avaOk.has(photo)) {          // oldin yuklangan — darrov, miltillamasdan
+    const i = document.createElement("img"); i.alt = ""; i.src = photo; d.appendChild(i);
+    return d;
+  }
+  d.textContent = initialOf(name);
+  if (photo && !avaBad.has(photo)) {
+    const i = document.createElement("img"); i.alt = "";
+    i.onload = () => { avaOk.add(photo); d.textContent = ""; d.appendChild(i); };
+    i.onerror = () => avaBad.add(photo);
+    i.src = photo;
+  }
   return d;
 }
+function refreshMyAva() {
+  $("ava").replaceWith(Object.assign(avatarEl(NAME, myPhoto()), {id: "ava"}));
+  const pa = $("pAva"); if (pa) pa.replaceWith(Object.assign(avatarEl(NAME, myPhoto()), {id: "pAva"}));
+}
 $("hiName").textContent = NAME;
-$("ava").replaceWith(Object.assign(avatarEl(NAME, user && user.photo_url), {id: "ava"}));
+refreshMyAva();
 function renderMe() {
   const s = myStats;
   $("stRank").textContent = s && s.rank ? "#" + s.rank : "—";
@@ -1295,7 +1323,7 @@ function renderTop(m) {
   const my = $("myTop"); my.innerHTML = "";
   if (m.me) {
     const c = document.createElement("div"); c.className = "mycard sketch";
-    c.appendChild(avatarEl(NAME, user && user.photo_url, "sm"));
+    c.appendChild(avatarEl(NAME, myPhoto() || avaUrl(m.my_av), "sm"));
     const t = document.createElement("div"); t.style.flex = "1";
     t.innerHTML = `<b></b><br><small style="opacity:.85"></small>`;
     t.querySelector("b").textContent = m.me.rank ? `Siz #${m.me.rank} o'rindasiz` : "Hali reytingda emassiz";
@@ -1315,7 +1343,7 @@ function renderTop(m) {
     p.className = "pod sketch pop p" + (i + 1);
     const nm = document.createElement("div"); nm.className = "nm"; nm.textContent = r.name;
     const pt = document.createElement("div"); pt.className = "pt"; pt.textContent = r.points + " ochko";
-    p.append(emImg("m" + (i + 1)), nm, pt); pod.appendChild(p);
+    p.append(emImg("m" + (i + 1)), avatarEl(r.name, avaUrl(r.av)), nm, pt); pod.appendChild(p);
   });
   const rl = $("rlist"); rl.innerHTML = "";
   if (!list.length) {
@@ -1330,14 +1358,14 @@ function renderTop(m) {
     const nm = document.createElement("div"); nm.className = "nm"; nm.textContent = r.name;
     const sm = document.createElement("small"); sm.textContent = `${r.wins} g'alaba · ${r.games} o'yin`; nm.appendChild(sm);
     const pts = document.createElement("div"); pts.className = "pts"; pts.append(emImg("gem"), String(r.points));
-    row.append(n, avatarEl(r.name, null, "sm"), nm, pts); rl.appendChild(row);
+    row.append(n, avatarEl(r.name, avaUrl(r.av), "sm"), nm, pts); rl.appendChild(row);
   });
 }
 
 // ---------- akkaunt ----------
 const pct = (w, g) => g ? Math.round(w * 100 / g) : 0;
 function renderProfile(m) {
-  $("pAva").replaceWith(Object.assign(avatarEl(NAME, user && user.photo_url), {id: "pAva"}));
+  $("pAva").replaceWith(Object.assign(avatarEl(NAME, myPhoto()), {id: "pAva"}));
   $("pName").textContent = (m.user && m.user.name) || NAME;
   $("pUser").textContent = m.user && m.user.username ? "@" + m.user.username : "";
   const rk = $("pRank"); rk.innerHTML = "";
@@ -1443,7 +1471,7 @@ function seatEl(p, showCount) {
   d.className = "seat" + (p.turn ? " turn" : "") + (p.out ? " out" : "") + (p.mate ? " mate" : "");
   d.dataset.name = p.name;
   const vc = document.createElement("span"); vc.className = "vc"; vc.textContent = "🔊"; d.appendChild(vc);
-  d.appendChild(avatarEl(p.name.replace(/^🤖\s*/, "") || "B"));
+  d.appendChild(avatarEl(p.name.replace(/^🤖\s*/, "") || "B", /^🤖/.test(p.name) ? null : avaUrl(p.av)));
   if (/^🤖/.test(p.name)) { const av = d.querySelector(".ava"); av.textContent = ""; av.appendChild(emImg("robot")); }
   const nm = document.createElement("div"); nm.className = "nm"; nm.textContent = p.name.replace(/^🤖\s*/, ""); d.appendChild(nm);
   if (showCount) { const mi = document.createElement("div"); mi.className = "mini"; mi.innerHTML = `<i></i>${p.count}`; d.appendChild(mi); }

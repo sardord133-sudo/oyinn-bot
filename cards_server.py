@@ -130,13 +130,15 @@ class Room:
             if not p["bot"]:
                 await self.send(p, {"t": "state", "code": self.code, "kind": self.kind,
                                     "bots": bots, "gen": self.gen, "level": self.level,
-                                    "humans": len(self.humans()), "state": self.game.view(seat)})
+                                    "humans": len(self.humans()), "state": self.game.view(seat),
+                                    "avas": [ava_token(x.get("uid")) for x in self.seats]})
 
     async def lobby(self):
         for i, p in enumerate(self.seats):
             await self.send(p, {"t": "waiting", "code": self.code, "game": self.kind, "size": self.size,
                                 "opts": self.opts, "public": self.public,
-                                "names": [x["name"] for x in self.seats], "host": i == 0})
+                                "names": [x["name"] for x in self.seats], "host": i == 0,
+                                "avas": [ava_token(x.get("uid")) for x in self.seats]})
 
     async def voice_update(self):
         members = [{"pid": p["pid"], "name": p["name"]} for p in self.seats
@@ -149,6 +151,57 @@ class Room:
         for p in self.seats:
             if p is not me:
                 await self.send(p, {"t": "info", "msg": text})
+
+
+# ------------------------------------------------------------ Telegram profil rasmlari
+# Rasm bot orqali olinadi (Telegram ID ochiq ko'rsatilmaydi — o'rniga maxfiy belgi "token").
+BOT = None                                   # bot.py ishga tushganda o'rnatadi
+_AVA_KEY = (os.getenv("BOT_TOKEN") or os.urandom(16).hex()).encode()
+_ava_uid = {}                                # token -> uid
+_ava_cache = {}                              # token -> (vaqt, baytlar yoki None)
+AVA_TTL, AVA_MAX = 6 * 3600, 500
+
+
+def ava_token(uid):
+    if not uid:
+        return None
+    tok = hmac.new(_AVA_KEY, b"ava:" + str(uid).encode(), hashlib.sha256).hexdigest()[:20]
+    if len(_ava_uid) > 20000:
+        _ava_uid.clear()
+    _ava_uid[tok] = int(uid)
+    return tok
+
+
+async def _load_photo(uid):
+    photos = await BOT.get_user_profile_photos(uid, limit=1)
+    if not photos or not photos.total_count or not photos.photos:
+        return None
+    sizes = sorted(photos.photos[0], key=lambda x: x.width)
+    ph = next((x for x in sizes if x.width >= 160), sizes[-1])
+    f = await BOT.get_file(ph.file_id)
+    buf = await BOT.download_file(f.file_path)
+    return buf.read() if buf else None
+
+
+async def ava_handler(request):
+    tok = request.match_info.get("tok", "")
+    uid = _ava_uid.get(tok)
+    if not uid or BOT is None:
+        raise web.HTTPNotFound()
+    hit = _ava_cache.get(tok)
+    if not hit or time.time() - hit[0] > AVA_TTL:
+        try:
+            data = await asyncio.wait_for(_load_photo(uid), 10)
+        except Exception:  # noqa: BLE001 — rasm yo'q yoki maxfiy: harf ko'rsatiladi
+            data = None
+        if len(_ava_cache) >= AVA_MAX:
+            for k in sorted(_ava_cache, key=lambda k: _ava_cache[k][0])[:AVA_MAX // 5]:
+                _ava_cache.pop(k, None)
+        hit = (time.time(), data)
+        _ava_cache[tok] = hit
+    if not hit[1]:
+        raise web.HTTPNotFound(headers={"Cache-Control": "max-age=1800"})
+    return web.Response(body=hit[1], content_type="image/jpeg", headers={"Cache-Control": "public, max-age=21600"})
 
 
 LEVEL_RANDOM = {1: 0.5, 2: 0.15, 3: 0.0}     # bot darajasi: tasodifiy yurish ehtimoli
@@ -291,7 +344,8 @@ async def _ws_loop(ws, request):
                 if u and u.get("id"):
                     user = u
                     await stats.touch_user(u["id"], u.get("first_name") or "", u.get("username") or "")
-                    await ws.send_json({"t": "me", "auth": True, "stats": await stats.me(u["id"])})
+                    await ws.send_json({"t": "me", "auth": True, "stats": await stats.me(u["id"]),
+                                        "av": ava_token(u["id"])})
                 else:
                     await ws.send_json({"t": "me", "auth": False, "stats": None})
                 continue
@@ -352,8 +406,12 @@ async def _ws_loop(ws, request):
 
             if t == "top":
                 game = str(data.get("game") or "all")
-                await ws.send_json({"t": "top", "game": game, "list": await stats.top(game),
-                                    "me": await stats.me(uid, game) if uid else None, "my_id": uid})
+                lst = await stats.top(game)
+                for r in lst:
+                    r["av"] = ava_token(r["id"])
+                await ws.send_json({"t": "top", "game": game, "list": lst,
+                                    "me": await stats.me(uid, game) if uid else None, "my_id": uid,
+                                    "my_av": ava_token(uid)})
                 continue
 
             if t == "create":
@@ -540,6 +598,7 @@ def setup(app):
     app.router.add_get("/oyin", page)
     app.router.add_get("/oyin/", page)
     app.router.add_get("/oyin/ws", ws_handler)
+    app.router.add_get("/oyin/ava/{tok}", ava_handler)
     app.cleanup_ctx.append(_cleanup)
 
 
