@@ -407,6 +407,9 @@
   .adminbtn .ai .em{width:28px;height:28px}
   .adminbtn .ar{font-size:26px;color:var(--muted)}
   .adminbtn:active{transform:scale(.98)}
+  .comm{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+  .comm:empty{display:none}
+  .comm .adminbtn .ai{background:var(--grad);box-shadow:none}
   .think::after{content:"";display:inline-block;width:1.2em;text-align:left;animation:dots 1.2s steps(4) infinite}
   @keyframes dots{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
   .selcnt{font-family:var(--disp);font-weight:800;font-size:13px;background:rgba(0,0,0,.35);color:#fff;border-radius:20px;padding:4px 10px;align-self:center}
@@ -739,7 +742,8 @@
 <div class="toast" id="toast"></div>
 
 <script>
-const BOT_USERNAME = "talababot_ai";   // server o'zi almashtiradi
+const BOT_USERNAME = "talababot_ai";
+const COMMUNITY = {"channel": "", "group": "davra_chat"};   // server Render sozlamalaridan almashtiradi   // server o'zi almashtiradi
 
 // ---------- 3D emojilar (Microsoft Fluent Emoji, MIT litsenziya) ----------
 const EMO_BASE = "https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@1ffb34c752ecf5d402f04cfb4b392c77f57c54bc/assets/";
@@ -749,6 +753,7 @@ const EMO = {
   fire: "Fire/3D/fire_3d.png", hundred: "Hundred points/3D/hundred_points_3d.png",
   black: "Black circle/3D/black_circle_3d.png", white: "White circle/3D/white_circle_3d.png",
   robot: "Robot/3D/robot_3d.png", people: "People hugging/3D/people_hugging_3d.png",
+  megaphone: "Megaphone/3D/megaphone_3d.png", busts: "Busts in silhouette/3D/busts_in_silhouette_3d.png",
   busts: "Busts in silhouette/3D/busts_in_silhouette_3d.png",
   m1: "1st place medal/3D/1st_place_medal_3d.png", m2: "2nd place medal/3D/2nd_place_medal_3d.png",
   m3: "3rd place medal/3D/3rd_place_medal_3d.png", party: "Party popper/3D/party_popper_3d.png",

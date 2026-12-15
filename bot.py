@@ -58,9 +58,13 @@ GAME_URL = BASE_URL + "/oyin"
 
 
 def open_kb():
-    return InlineKeyboardMarkup(inline_keyboard=[[
-        InlineKeyboardButton(text="🎮 O'ynash", web_app=WebAppInfo(url=GAME_URL))
-    ]])
+    # bitta qatorda yonma-yon: [🎮 O'ynash] [👥 Guruh] [📢 Kanal]
+    row = [InlineKeyboardButton(text="🎮 O'ynash", web_app=WebAppInfo(url=GAME_URL))]
+    if cards_server.COMMUNITY["group"]:
+        row.append(InlineKeyboardButton(text="👥 Guruh", url="https://t.me/" + cards_server.COMMUNITY["group"]))
+    if cards_server.COMMUNITY["channel"]:
+        row.append(InlineKeyboardButton(text="📢 Kanal", url="https://t.me/" + cards_server.COMMUNITY["channel"]))
+    return InlineKeyboardMarkup(inline_keyboard=[row])
 
 
 @main.message(CommandStart())
