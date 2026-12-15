@@ -11,6 +11,7 @@
 <style>
   /* ===== BURA dizayni: tungi — to'q yog'och, kunduzgi — kraft qog'oz ===== */
   :root{
+    --cb:radial-gradient(circle at 50% 50%,rgba(255,255,255,.25) 0 2px,transparent 2.5px) 0 0/8px 8px,repeating-linear-gradient(45deg,rgba(255,255,255,.18) 0 1px,transparent 1px 6px),repeating-linear-gradient(-45deg,rgba(255,255,255,.18) 0 1px,transparent 1px 6px),linear-gradient(160deg,#2f5fa8,#1c3d74);--cbe:#1c3d74;
     --bg:#e8dcc2; --bg2:#dccdae; --panel:#fbf6ea; --panel2:#f3ead6; --text:#2b2118; --muted:#7b6a52; --line:#cdbb98;
     --ink:#2b2118; --accent:#2f6fb3; --accent2:#24588f; --grad:linear-gradient(135deg,#3a7cc4,#2a5d97);
     --tag:#2f6fb3; --red:#c4142c; --black:#141414; --gold:#e8b23a; --green:#2e9e5b;
@@ -269,10 +270,12 @@
   .seat.speaking .ava{box-shadow:0 0 0 3px #3fe08a}
   .seat .bubble{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:4px;background:#fffdf6;color:#1f1813;border-radius:10px;padding:5px 9px;font-size:13px;white-space:nowrap;max-width:170px;overflow:hidden;text-overflow:ellipsis;box-shadow:0 3px 8px rgba(0,0,0,.35);z-index:4;animation:pop .3s}
   .mini{display:flex;align-items:center;gap:4px;font-size:13px}
-  .mini i{display:inline-block;width:14px;height:20px;border-radius:3px;border:2px solid #fffdf7;background:repeating-linear-gradient(45deg,rgba(255,255,255,.25) 0 1px,transparent 1px 4px),linear-gradient(160deg,#2f5fa8,#1c3d74)}
+  .mini i{display:inline-block;width:14px;height:20px;border-radius:3px;border:2px solid #fffdf7;background:var(--cb)}
   .pile{display:inline-block;position:relative;width:42px;height:28px}
   .pile:empty{display:none}
-  .pile i{position:absolute;left:0;bottom:0;width:28px;height:18px;border-radius:4px;border:2px solid #fffdf7;background:repeating-linear-gradient(45deg,rgba(255,255,255,.25) 0 1px,transparent 1px 4px),linear-gradient(160deg,#2f5fa8,#1c3d74);box-shadow:0 1px 3px rgba(0,0,0,.35)}
+  .pile i{position:absolute;left:0;bottom:0;width:28px;height:18px;border-radius:4px;border:2px solid #fffdf7;background:var(--cb);box-shadow:0 1px 3px rgba(0,0,0,.35)}
+  .pile.slot{display:inline-block;width:40px;height:30px;border:2px dashed rgba(255,255,255,.5);border-radius:7px;vertical-align:middle}
+  .pile.slot i{left:4px;bottom:3px}
   .topbar{display:flex;justify-content:flex-start;padding:8px 12px 0}
   .pill{background:rgba(25,17,10,.78);border:1px solid rgba(255,240,210,.25);border-radius:4px;padding:4px 10px;font-size:13px;display:inline-flex;align-items:center;gap:5px;font-family:var(--disp);font-weight:700}
   .pill:empty{display:none}
@@ -354,13 +357,9 @@
   .card.big .ace.sp{font-size:50px}
   .card.big .face b{font-size:22px}
   .card.big .face em{font-size:7.5px}
-  .card.back{border:3px solid #fffdf7;outline:1px solid #d8d0bc;outline-offset:-1px;
-    background:
-      radial-gradient(circle at 50% 50%,rgba(255,255,255,.25) 0 2px,transparent 2.5px) 0 0/8px 8px,
-      repeating-linear-gradient(45deg,rgba(255,255,255,.18) 0 1px,transparent 1px 6px),
-      repeating-linear-gradient(-45deg,rgba(255,255,255,.18) 0 1px,transparent 1px 6px),
-      linear-gradient(160deg,#2f5fa8,#1c3d74);
-    box-shadow:inset 0 0 0 2px #1c3d74,inset 0 0 0 4px rgba(255,255,255,.35),0 2px 3px rgba(0,0,0,.18),0 6px 12px rgba(0,0,0,.22)}
+  .card.back{border:3px solid #fffdf7;outline:1px solid #d8d0bc;outline-offset:-1px;background:var(--cb);
+    box-shadow:inset 0 0 0 2px var(--cbe),inset 0 0 0 4px rgba(255,255,255,.35),0 2px 3px rgba(0,0,0,.18),0 6px 12px rgba(0,0,0,.22)}
+  .card.back>*{display:none!important}
   .card.fly{position:fixed;z-index:50;pointer-events:none;margin:0}
   .card.tiny{width:30px;height:43px;border-radius:4px;margin-left:-11px}
   .card.tiny:first-child{margin-left:0}
@@ -377,6 +376,32 @@
   .reveal .rw.best .rh b{color:#2e9e5b}
   .plus{position:absolute;font-family:var(--disp);font-weight:900;color:#2e9e5b;font-size:14px;pointer-events:none;animation:plus 1s ease-out forwards}
   @keyframes plus{from{transform:translateY(0);opacity:1}to{transform:translateY(-26px);opacity:0}}
+  .card .cimg{position:absolute;inset:0;width:100%;height:100%;display:block;border-radius:inherit;pointer-events:none;user-select:none;-webkit-user-drag:none}
+  .card.hasimg{border-color:#cfc8b6}
+  .card.hasimg>.ix,.card.hasimg>.pips,.card.hasimg>.ace,.card.hasimg>.face{visibility:hidden}
+  .seg.two{grid-template-columns:repeat(2,1fr)}
+  .seg .cprev{display:flex;gap:0;height:50px;align-items:center;justify-content:center}
+  .seg .cprev .card{width:34px;height:49px;border-radius:4px;margin-left:-10px;transform:rotate(-6deg)}
+  .seg .cprev .card+.card{transform:rotate(6deg)}
+  .seg .cprev .card .ix{font-size:9px;width:8px}.seg .cprev .card .ix small{font-size:7px}
+  .seg .cprev .card .face b{font-size:12px}.seg .cprev .card .face em,.seg .cprev .card .face i{display:none}
+  .seg .cprev .card .ace{font-size:20px}
+  .backs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;background:var(--panel);padding:10px}
+  .backs button{display:flex;flex-direction:column;align-items:center;gap:4px;font-family:var(--disp);font-weight:800;font-size:11px;color:var(--muted);padding:6px 2px;border-radius:11px}
+  .backs button .card{width:40px;height:58px;border-radius:5px}
+  .backs button.on{background:var(--grad);color:#fff}
+  .adminbtn{display:flex;align-items:center;gap:12px;width:100%;background:var(--panel);padding:12px 14px;text-align:left;color:var(--text)}
+  .adminbtn .ai{width:42px;height:42px;border-radius:50%;background:var(--grad);display:flex;align-items:center;justify-content:center;font-size:20px;flex:none}
+  .adminbtn .at{flex:1;display:flex;flex-direction:column;min-width:0}
+  .adminbtn .at b{font-family:var(--disp);font-size:16px}
+  .adminbtn .at small{color:var(--accent);font-weight:800;font-size:14px;font-family:var(--disp)}
+  .adminbtn .ai{background:#fff;box-shadow:inset 0 0 0 2px var(--accent)}
+  .adminbtn .ai .em{width:28px;height:28px}
+  .adminbtn .ar{font-size:26px;color:var(--muted)}
+  .adminbtn:active{transform:scale(.98)}
+  .think::after{content:"";display:inline-block;width:1.2em;text-align:left;animation:dots 1.2s steps(4) infinite}
+  @keyframes dots{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
+  .selcnt{font-family:var(--disp);font-weight:800;font-size:13px;background:rgba(0,0,0,.35);color:#fff;border-radius:20px;padding:4px 10px;align-self:center}
   .trickwin{font-family:var(--disp);font-weight:800;font-size:14px;background:rgba(25,17,10,.8);padding:3px 10px;border-radius:4px;margin-top:6px;color:var(--gold)}
 
   /* ---------- domino ---------- */
@@ -566,6 +591,25 @@
       <button data-th="dark"><span data-em="moon"></span>Tungi</button>
       <button data-th="auto"><span data-em="gear"></span>Avtomatik</button>
     </div>
+    <div class="sect">🃏 Karta dizayni</div>
+    <div class="seg two sketch" id="designSeg">
+      <button data-cd="classic"><span class="cprev"></span>Klassik</button>
+      <button data-cd="plain"><span class="cprev"></span>Oddiy</button>
+    </div>
+    <div class="sect">🎴 Karta orqasi</div>
+    <div class="backs sketch" id="backSeg"></div>
+    <div class="sect">🔊 Ovoz effektlari</div>
+    <div class="seg two sketch" id="sndSeg">
+      <button data-snd="1">🔊 Yoqilgan</button>
+      <button data-snd="0">🔇 O'chirilgan</button>
+    </div>
+    <div class="sect">✉️ Taklif va shikoyat uchun</div>
+    <button class="adminbtn sketch" id="adminBtn">
+      <span class="ai"><span data-em="bust"></span></span>
+      <span class="at"><b>Adminga yozish</b><small>@sardor_swr</small></span>
+      <span class="ar">›</span>
+    </button>
+    <p class="note2" style="text-align:center;margin-top:6px;font-family:var(--disp)">Taklif, shikoyat yoki xato topsangiz — yozing!</p>
   </div>
 
   <nav class="nav">
@@ -755,6 +799,126 @@ if (tg && tg.onEvent) tg.onEvent("themeChanged", () => themeMode === "auto" && a
 const $ = id => document.getElementById(id);
 const SYM = {S: "♠", H: "♥", D: "♦", C: "♣"};
 const RN = {11: "J", 12: "Q", 13: "K", 14: "A"};
+
+// ---------- karta dizayni, orqa naqshi va ovoz sozlamalari ----------
+// Klassik rasmlar: ochiq (public domain / MIT) to'plam, jsDelivr orqali
+const CARD_IMG = "https://cdn.jsdelivr.net/gh/hayeah/playing-cards-assets@1e4497c05c3da9956c9f517bd386e9a7090ff7fa/png/";
+const IMG_RANK = {11: "jack", 12: "queen", 13: "king", 14: "ace"};
+const IMG_SUIT = {S: "spades", H: "hearts", D: "diamonds", C: "clubs"};
+const BACKS = {
+  blue: ["Ko'k naqsh", "radial-gradient(circle at 50% 50%,rgba(255,255,255,.25) 0 2px,transparent 2.5px) 0 0/8px 8px,repeating-linear-gradient(45deg,rgba(255,255,255,.18) 0 1px,transparent 1px 6px),repeating-linear-gradient(-45deg,rgba(255,255,255,.18) 0 1px,transparent 1px 6px),linear-gradient(160deg,#2f5fa8,#1c3d74)", "#1c3d74"],
+  red: ["Qizil to'r", "repeating-linear-gradient(45deg,rgba(255,255,255,.28) 0 1px,transparent 1px 5px),repeating-linear-gradient(-45deg,rgba(255,255,255,.28) 0 1px,transparent 1px 5px),linear-gradient(160deg,#c8303a,#8e1b24)", "#8e1b24"],
+  rhomb: ["Qizil romb", "linear-gradient(45deg,rgba(255,255,255,.22) 25%,transparent 25% 75%,rgba(255,255,255,.22) 75%) 0 0/10px 10px,linear-gradient(-45deg,rgba(255,255,255,.22) 25%,transparent 25% 75%,rgba(255,255,255,.22) 75%) 0 0/10px 10px,linear-gradient(160deg,#d2452f,#9b2a1b)", "#9b2a1b"],
+  green: ["Yashil to'lqin", "radial-gradient(circle at 50% 100%,transparent 4px,rgba(255,255,255,.28) 4.5px 5.5px,transparent 6px) 0 0/12px 7px,linear-gradient(160deg,#2a8a5a,#17583a)", "#17583a"],
+  mandala: ["Mandala", "repeating-radial-gradient(circle at 50% 50%,rgba(255,255,255,.3) 0 1px,transparent 1.5px 5px),repeating-conic-gradient(from 0deg at 50% 50%,rgba(255,255,255,.14) 0 10deg,transparent 10deg 20deg),linear-gradient(160deg,#6d3aa8,#3f1f6b)", "#3f1f6b"],
+  gray: ["Kulrang gul", "radial-gradient(circle at 50% 50%,rgba(255,255,255,.4) 0 1.5px,transparent 2px) 0 0/9px 9px,radial-gradient(circle at 50% 50%,rgba(255,255,255,.18) 0 3.5px,transparent 4px) 4.5px 4.5px/9px 9px,linear-gradient(160deg,#7a828f,#4b525d)", "#4b525d"],
+  gold: ["Oltin", "repeating-linear-gradient(90deg,rgba(255,255,255,.2) 0 1px,transparent 1px 6px),repeating-linear-gradient(0deg,rgba(255,255,255,.2) 0 1px,transparent 1px 6px),linear-gradient(160deg,#c9962e,#8a6418)", "#8a6418"],
+  black: ["Qora", "radial-gradient(circle at 50% 50%,rgba(255,215,120,.35) 0 1.5px,transparent 2px) 0 0/8px 8px,linear-gradient(160deg,#2c2c34,#111116)", "#111116"],
+};
+let cardDesign = "classic", cardBack = "blue", sndOn = true;
+try {
+  cardDesign = localStorage.getItem("oyin_cd") || "classic";
+  cardBack = localStorage.getItem("oyin_back") || "blue";
+  sndOn = localStorage.getItem("oyin_snd") !== "0";
+} catch (e) {}
+if (!BACKS[cardBack]) cardBack = "blue";
+function setBackVars(el, key) { el.style.setProperty("--cb", BACKS[key][1]); el.style.setProperty("--cbe", BACKS[key][2]); }
+setBackVars(document.documentElement, cardBack);
+// rasmlar oldindan yuklab qo'yiladi — o'yin paytida kechikmasin
+let imgPreloaded = false;
+function preloadCards() {
+  if (imgPreloaded || cardDesign !== "classic") return;
+  imgPreloaded = true;
+  for (const s of "SHDC") for (let r = 6; r <= 14; r++) { const im = new Image(); im.src = CARD_IMG + (IMG_RANK[r] || r) + "_of_" + IMG_SUIT[s] + ".png"; }
+}
+
+// ovoz effektlari — fayl kerak emas, brauzer o'zi sintez qiladi
+let AC = null, noiseBuf = null;
+function audio() {
+  if (!AC) {
+    try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; }
+    const n = AC.sampleRate * 0.5; noiseBuf = AC.createBuffer(1, n, AC.sampleRate);
+    const d = noiseBuf.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+  }
+  if (AC.state === "suspended") AC.resume().catch(() => {});
+  return AC;
+}
+addEventListener("pointerdown", () => { if (sndOn) audio(); }, {passive: true, capture: true});
+function sNoise(t0, dur, freq, q, vol) {
+  const c = AC, src = c.createBufferSource(); src.buffer = noiseBuf;
+  const f = c.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = freq; f.Q.value = q;
+  const g = c.createGain(); const t = c.currentTime + t0;
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  src.connect(f); f.connect(g); g.connect(c.destination); src.start(t, Math.random() * 0.3); src.stop(t + dur + 0.02);
+}
+function sTone(t0, dur, freq, type, vol, to) {
+  const c = AC, o = c.createOscillator(); o.type = type; const t = c.currentTime + t0;
+  o.frequency.setValueAtTime(freq, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + dur);
+  const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + dur + 0.02);
+}
+const SFX = {
+  deal: () => { sNoise(0, 0.11, 2600, 0.7, 0.35); },
+  place: () => { sNoise(0, 0.06, 1500, 1.2, 0.55); sTone(0, 0.07, 160, "sine", 0.25, 90); },
+  flip: () => { sNoise(0, 0.045, 4200, 1.5, 0.28); },
+  slide: () => { sNoise(0, 0.2, 1100, 0.5, 0.2); },
+  point: () => { sTone(0, 0.09, 1250, "triangle", 0.12); },
+  turn: () => { sTone(0, 0.13, 880, "sine", 0.16); sTone(0.11, 0.2, 1320, "sine", 0.13); },
+  win: () => { [523, 659, 784, 1047].forEach((f, i) => sTone(i * 0.12, 0.3, f, "triangle", 0.2)); },
+  lose: () => { [440, 370, 294].forEach((f, i) => sTone(i * 0.17, 0.32, f, "triangle", 0.17)); },
+};
+function sfx(name) {
+  if (!sndOn || document.hidden) return;
+  try { if (!audio() || AC.state !== "running") return; SFX[name](); } catch (e) {}
+}
+function setSnd(v) { sndOn = v; try { localStorage.setItem("oyin_snd", v ? "1" : "0"); } catch (e) {} if (v) { audio(); setTimeout(() => sfx("turn"), 60); } syncCardSettings(); renderGbar(); }
+function syncCardSettings() {
+  document.querySelectorAll("#designSeg [data-cd]").forEach(b => b.classList.toggle("on", b.dataset.cd === cardDesign));
+  document.querySelectorAll("#backSeg [data-bk]").forEach(b => b.classList.toggle("on", b.dataset.bk === cardBack));
+  document.querySelectorAll("#sndSeg [data-snd]").forEach(b => b.classList.toggle("on", (b.dataset.snd === "1") === sndOn));
+}
+function initCardSettings() {
+  document.querySelectorAll("#designSeg [data-cd]").forEach(b => {
+    const pv = b.querySelector(".cprev"); pv.innerHTML = "";
+    ["13H", "14S"].forEach(c => pv.appendChild(cardEl(c, "", b.dataset.cd)));
+    b.onclick = () => {
+      haptic(); cardDesign = b.dataset.cd;
+      try { localStorage.setItem("oyin_cd", cardDesign); } catch (e) {}
+      preloadCards(); syncCardSettings(); refreshCards();
+    };
+  });
+  const bs = $("backSeg"); bs.innerHTML = "";
+  Object.entries(BACKS).forEach(([k, v]) => {
+    const b = document.createElement("button"); b.dataset.bk = k;
+    const c = cardEl(null); setBackVars(c, k);
+    const l = document.createElement("span"); l.textContent = v[0];
+    b.append(c, l);
+    b.onclick = () => {
+      haptic(); cardBack = k; setBackVars(document.documentElement, k);
+      try { localStorage.setItem("oyin_back", k); } catch (e) {}
+      syncCardSettings();
+    };
+    bs.appendChild(b);
+  });
+  document.querySelectorAll("#sndSeg [data-snd]").forEach(b => b.onclick = () => { haptic(); setSnd(b.dataset.snd === "1"); });
+  $("adminBtn").onclick = () => {
+    haptic();
+    const url = "https://t.me/sardor_swr";
+    try { if (tg && tg.openTelegramLink) { tg.openTelegramLink(url); return; } } catch (e) {}
+    window.open(url, "_blank");
+  };
+  syncCardSettings(); preloadCards();
+}
+// bosh sahifadagi bezak kartalarni yangi dizaynda qayta chizish
+function refreshCards() {
+  document.querySelectorAll(".card[data-card]").forEach(el => {
+    if (el.closest("#game") || el.closest("#designSeg")) return;
+    const n = cardEl(el.dataset.card, ""); n.className = el.className; n.classList.remove("hasimg");
+    if (n.querySelector(".cimg")) n.classList.add("hasimg");
+    n.style.cssText = el.style.cssText; el.replaceWith(n);
+  });
+  if (state && $("game").classList.contains("on")) render();
+}
 const GAMES = {
   durak: {desc: "Oddiy durak: 2–4 kishi, har kim o'zi uchun. Oxirida kartasi qolgan durak bo'ladi.", tags: ["1 ga 1", "3 kishilik", "2 ga 2", "4 / 6 karta"], art: ["14S", "13H"], name: "Durak", emo: "joker", sub: "Klassik karta o'yini · 2–4 kishi", players: true, hands: [4, 6],
     rules: "Har kimga 4 yoki 6 tadan karta, pastdagi ochiq karta — <b>kozir</b>. Hujumchi karta tashlaydi, keyingi o'yinchi (himoyachi) uni shu mastdagi kattaroq karta yoki kozir bilan uradi. Boshqalar stoldagi qiymatlardagi kartalarni qo'shib tashlashi mumkin. Hammasi urilsa — <b>Bito</b>, ura olmasangiz — <b>Olaman</b>. Koloda tugagach kartasi tugaganlar chiqadi, oxirida qolgan — <b>durak</b>.<br><b>2 ga 2:</b> 1- va 3-o'yinchi, 2- va 4-o'yinchi sherik. Sherigingizga hujum qilinmaydi va siz unga karta tashlamaysiz. Oxirida kartasi qolgan o'yinchining jamoasi yutqazadi."},
@@ -835,6 +999,9 @@ function handle(m) {
     if (!state.my_turn) path = [];
     show(state.game === "shashka" ? "board" : "game");
     clearTimeout(renderTimer);
+    const sig = state.game === "shashka" ? (state.board || []).join("") : state.game === "domino" ? (state.chain || []).length : null;
+    if (!newGame && sig !== null && prevSig !== null && sig !== prevSig) sfx("place");
+    prevSig = sig;
     const lastN = state.last && state.last.n;
     const newTrick = !newGame && state.game === "bura" && lastN && lastN !== seenTrick;
     if (state.game === "bura") seenTrick = lastN || seenTrick;
@@ -1217,7 +1384,7 @@ const PIPS = {
   10: [[0,0],[0,33],[0,67],[0,100],[100,0],[100,33],[100,67],[100,100],[50,17],[50,83]],
 };
 const FACE = {11: "Valet", 12: "Dama", 13: "Korol"};
-function cardEl(c, extra) {
+function cardEl(c, extra, design) {
   const d = document.createElement("div");
   if (!c) { d.className = "card back " + (extra || ""); return d; }
   const r = parseInt(c), s = c.slice(-1), sym = SYM[s], lab = RN[r] || r;
@@ -1233,6 +1400,14 @@ function cardEl(c, extra) {
   }
   d.innerHTML = `<span class="ix tl">${lab}<small>${sym}</small></span>${mid}<span class="ix br">${lab}<small>${sym}</small></span>`;
   d.dataset.card = c;
+  if ((design || cardDesign) === "classic" && !/\btiny\b/.test(extra || "") && IMG_SUIT[s] && r >= 2 && r <= 14) {
+    const im = document.createElement("img"); im.className = "cimg"; im.alt = ""; im.draggable = false;
+    im.onload = () => d.classList.add("hasimg");
+    im.onerror = () => { im.remove(); d.classList.remove("hasimg"); };
+    im.src = CARD_IMG + (IMG_RANK[r] || r) + "_of_" + IMG_SUIT[s] + ".png";
+    if (im.complete && im.naturalWidth) d.classList.add("hasimg");
+    d.appendChild(im);
+  }
   return d;
 }
 function fitHand(el, n) {
@@ -1258,7 +1433,7 @@ function seatEl(p, showCount) {
   if (/^🤖/.test(p.name)) { const av = d.querySelector(".ava"); av.textContent = ""; av.appendChild(emImg("robot")); }
   const nm = document.createElement("div"); nm.className = "nm"; nm.textContent = p.name.replace(/^🤖\s*/, ""); d.appendChild(nm);
   if (showCount) { const mi = document.createElement("div"); mi.className = "mini"; mi.innerHTML = `<i></i>${p.count}`; d.appendChild(mi); }
-  if (p.pile) d.appendChild(pileEl(p.pile));
+  if (p.pile || (state && state.game === "bura")) { const pl = pileEl(p.pile || 0); if (state && state.game === "bura") pl.classList.add("slot"); d.appendChild(pl); }
   const inf = document.createElement("div"); inf.className = "inf"; inf.textContent = (p.out ? "chiqdi · " : "") + (p.mate ? "🤝 sherik " : "") + (p.info || ""); d.appendChild(inf);
   return d;
 }
@@ -1275,9 +1450,12 @@ function addBtn(text, cls, fn, disabled) {
   return b;
 }
 
+let wasMyTurn = false, prevSig = null;
 function render() {
   const s = state;
   if (!s) return;
+  if (s.my_turn && !wasMyTurn && !s.finished) { sfx("turn"); }
+  wasMyTurn = !!s.my_turn;
   if (s.game === "shashka") { renderBoard(s); markVoiceSeats(); checkResult(); return; }
   const op = $("opps"); op.innerHTML = "";
   seatEls = {};
@@ -1285,7 +1463,9 @@ function render() {
   const me = s.players[s.seat];
   $("myName").textContent = me.name;
   $("myInfo").classList.toggle("turn", s.my_turn);
-  $("myPile").replaceWith(Object.assign(pileEl(s.pile || 0), {id: "myPile"}));
+  const mp = Object.assign(pileEl(s.pile || 0), {id: "myPile"});
+  if (s.game === "bura") mp.classList.add("slot");
+  $("myPile").replaceWith(mp);
   $("table").innerHTML = ""; $("last").innerHTML = ""; $("actions").innerHTML = "";
   const db = $("deckBox"); db.innerHTML = "";
   if (s.game === "domino") {
@@ -1312,7 +1492,7 @@ function render() {
   else render108(s);
   const counting = s.game === "bura" && (s.phase === "hand_end" || s.finished) && s.reveal && !revealDone;
   if (!counting) s.buttons.forEach(b => addBtn(b.label, b.cls, () => act({type: b.id})));
-  $("status").textContent = s.msg;
+  setStatus($("status"), s);
   renderBoardScore(s.phase === "hand_end" || s.phase === "round_end" ? null : s.board);
   markVoiceSeats();
   flyInTable();
@@ -1345,28 +1525,44 @@ function renderBoardScore(b) {
 }
 
 // ---------- stolga tushgan kartalar sekin suzib keladi ----------
-let prevTable = new Set(), lastPlayRect = null;
+let prevTable = new Set(), lastPlayRect = null, handRects = {}, handRectsAt = 0;
+// "X o'ylayapti..." — bot navbatida
+function setStatus(el, s) {
+  const tp = s.players && s.players.find(p => p.turn);
+  const bot = !s.finished && !s.my_turn && tp && /^🤖/.test(tp.name) && !/natija|yakun|tugadi/i.test(s.msg || "");
+  el.classList.toggle("think", !!bot);
+  el.textContent = bot ? tp.name.replace(/^🤖\s*/, "") + " o'ylayapti" : s.msg;
+}
 function flyInTable() {
   const cards = [...$("table").querySelectorAll(".card")];
   const now = new Set();
   const oppBox = $("opps").getBoundingClientRect();
+  let played = 0;
   cards.forEach(el => {
     const key = el.dataset.card || "";
     if (key) now.add(key);
     if (!key || prevTable.has(key) || Date.now() < animUntil) return;
     const r = el.getBoundingClientRect();
-    const from = lastPlayRect && lastPlayRect.card === key ? lastPlayRect
-      : {left: oppBox.left + oppBox.width / 2 - r.width / 2, top: oppBox.bottom - 40};
+    const mine = handRects[key] && Date.now() - handRectsAt < 4000 ? handRects[key] : null;
+    const from = mine || (lastPlayRect && lastPlayRect.card === key ? lastPlayRect
+      : {left: oppBox.left + oppBox.width / 2 - r.width / 2, top: oppBox.bottom - 40});
+    played++;
     el.animate([
       {transform: `translate(${from.left - r.left}px, ${from.top - r.top}px) rotate(-8deg) scale(1.05)`, opacity: .6},
       {transform: "translate(0,0) rotate(0) scale(1)", opacity: 1},
     ], {duration: 650, easing: "cubic-bezier(.2,.75,.25,1)"});
   });
+  if (played) setTimeout(() => sfx("place"), 380);
   prevTable = now;
 }
 document.addEventListener("click", e => {
   const c = e.target.closest("#hand .card");
   if (c) { const r = c.getBoundingClientRect(); lastPlayRect = {left: r.left, top: r.top, card: c.dataset.card}; }
+  // "Yurish"/"Urish" bosilganda — tanlangan kartalar qo'ldan stolga uchadi
+  if (c || e.target.closest("#actions")) {
+    handRects = {}; handRectsAt = Date.now();
+    document.querySelectorAll("#hand .card").forEach(h => { const q = h.getBoundingClientRect(); if (h.dataset.card) handRects[h.dataset.card] = {left: q.left, top: q.top - 18}; });
+  }
 }, true);
 
 function renderDurak(s) {
@@ -1391,12 +1587,13 @@ function renderDurak(s) {
 
 function playsEl(list) {
   const frag = document.createDocumentFragment();
-  list.forEach(p => {
+  list.forEach((p, idx) => {
     const d = document.createElement("div"); d.className = "play";
     const cs = document.createElement("div"); cs.className = "cs";
     if (p.cards) p.cards.forEach(c => cs.appendChild(cardEl(c)));
     else for (let k = 0; k < p.n; k++) cs.appendChild(cardEl(null));
-    const lbl = document.createElement("div"); lbl.className = "lbl"; lbl.textContent = p.name.replace(/^🤖\s*/, "") + (p.cards ? "" : " · tashladi");
+    const who = state && state.players[state.seat] && p.name === state.players[state.seat].name ? "Siz" : p.name.replace(/^🤖\s*/, "");
+    const lbl = document.createElement("div"); lbl.className = "lbl"; lbl.textContent = who + (!p.cards ? " · Pastlash" : idx === 0 ? " · Yurish" : " · Urish");
     d.append(cs, lbl); frag.appendChild(d);
   });
   return frag;
@@ -1450,8 +1647,10 @@ function renderBura(s) {
       } else if (canAny) {
         addBtn(s.must_beat ? "Urish majburiy — uradigan kartani tanlang" : (full ? "Bu kartalar ura olmaydi" : `Uradigan ${s.need} ta kartani tanlang`), "", () => {}, true);
       }
+      const cnt = document.createElement("span"); cnt.className = "selcnt"; cnt.textContent = `${selected.length}/${s.need} tanlandi`;
+      $("actions").prepend(cnt);
       if (!hits && !(s.must_beat && canAny)) {
-        addBtn(full ? "🏳️ Pas (yopiq tashlash)" : "🏳️ Pas", "warn", () => {
+        addBtn(full ? "🂠 Pastlash (yopiq)" : "🂠 Pastlash", "warn", () => {
           const disc = full ? selected : cheapest(s.hand, s.need, s.trump);
           act({type: "respond", cards: disc}); selected = [];
         });
@@ -1563,6 +1762,7 @@ function refillAnim(prev) {
       {transform: "translate(0,0) rotate(0deg) scale(1)", opacity: 1},
       {transform: `translate(${dx}px,${dy}px) rotate(${(Math.random() * 24 - 12).toFixed(1)}deg) scale(${t.me ? 1.13 : 0.45})`, opacity: t.me ? 1 : 0.15},
     ], {duration: DUR, delay: i * STEP, easing: "cubic-bezier(.2,.8,.25,1)", fill: "forwards"});
+    setTimeout(() => sfx("deal"), i * STEP);
     a.onfinish = () => {
       fly.remove();
       if (t.me) { t.el.style.visibility = "visible"; t.el.animate([{transform: "rotateY(90deg)"}, {transform: "rotateY(0)"}], {duration: 220}); haptic("light"); }
@@ -1651,7 +1851,7 @@ function renderDomino(s) {
 
 // ---------- Bura: yurish yakuni — kartalar stolda turib, so'ng yutgan tomonga suzadi ----------
 function trickAnim(prev) {
-  const s = state, L = s.last;
+  const s = state, L = s.last, before = prevTable;
   render();
   // yangi olingan kartalar hozircha yashirin (keyin kolodadan suzib keladi)
   if (prev) [...$("hand").children].forEach(el => { if (el.dataset.card && !prev.hand.has(el.dataset.card)) el.style.visibility = "hidden"; });
@@ -1663,24 +1863,42 @@ function trickAnim(prev) {
   const w = document.createElement("div"); w.className = "trickwin";
   w.textContent = (L.won ? "Siz" : L.winner.replace(/^🤖\s*/, "")) + " oldi";
   $("last").innerHTML = ""; $("last").appendChild(w);
-  prevTable = new Set([...tb.querySelectorAll(".card")].map(c => c.dataset.card).filter(Boolean));
+  prevTable = before; animUntil = 0; flyInTable(); // oxirgi tashlangan karta ham suzib kelsin
   $("actions").innerHTML = "";
-  const SHOW = 1500, DUR = 1000, STEP = 90;
+  // videodagidek: kartalar stolda ko'rinib turadi -> birma-bir teskari ag'dariladi -> zinapoya bo'lib yutganning taxlamiga suzadi
+  const SHOW = 1400, FLIP = 110, FSTEP = 70, DUR = 820, STEP = 120;
   const cards = [...tb.querySelectorAll(".card")];
-  animUntil = Date.now() + SHOW + cards.length * STEP + DUR + 150;
+  const flipT = cards.length * FSTEP + FLIP * 2 + 120;
+  animUntil = Date.now() + SHOW + flipT + cards.length * STEP + DUR + 200;
   setTimeout(() => {
-    const target = L.winner_seat === s.seat ? $("myPile").getBoundingClientRect().width ? $("myPile") : $("myName") : seatEls[L.winner_seat];
-    const tr = (target || $("opps")).getBoundingClientRect();
+    cards.forEach((el, i) => setTimeout(() => {
+      if (el.classList.contains("back")) return;
+      el.animate([{transform: "scaleX(1)"}, {transform: "scaleX(0)"}], {duration: FLIP, easing: "ease-in"}).onfinish = () => {
+        el.className = "card back"; el.removeAttribute("data-card"); el.innerHTML = "";
+        el.animate([{transform: "scaleX(0)"}, {transform: "scaleX(1)"}], {duration: FLIP, easing: "ease-out"});
+      };
+      sfx("flip");
+    }, i * FSTEP));
+  }, SHOW);
+  setTimeout(() => {
+    const ws = L.winner_seat;
+    let target = ws === s.seat ? $("myPile") : (seatEls[ws] && (seatEls[ws].querySelector(".pile") || seatEls[ws]));
+    if (!target || !target.getBoundingClientRect().width) target = ws === s.seat ? $("myName") : $("opps");
+    const tr = target.getBoundingClientRect();
     cards.forEach((el, i) => {
       const r = el.getBoundingClientRect();
-      const dx = tr.left + tr.width / 2 - (r.left + r.width / 2), dy = tr.top + tr.height / 2 - (r.top + r.height / 2);
+      const dx = tr.left + tr.width / 2 - (r.left + r.width / 2) + i * 1.5, dy = tr.top + tr.height / 2 - (r.top + r.height / 2) - i * 1.5;
+      const sc = Math.max(0.3, Math.min(0.6, tr.height / r.height * 1.15));
+      el.style.zIndex = 5 + i;
       el.animate([
         {transform: "translate(0,0) rotate(0) scale(1)", opacity: 1},
-        {transform: `translate(${dx}px,${dy}px) rotate(${i % 2 ? 14 : -10}deg) scale(.35)`, opacity: .2},
-      ], {duration: DUR, delay: i * STEP, easing: "cubic-bezier(.45,.05,.3,1)", fill: "forwards"});
+        {transform: `translate(${dx * 0.55}px,${dy * 0.55 - 14}px) rotate(${i % 2 ? 6 : -5}deg) scale(${(1 + sc) / 2})`, opacity: 1, offset: 0.55},
+        {transform: `translate(${dx}px,${dy}px) rotate(${i % 2 ? 4 : -3}deg) scale(${sc})`, opacity: 0.9},
+      ], {duration: DUR, delay: i * STEP, easing: "cubic-bezier(.4,.1,.3,1)", fill: "forwards"});
+      setTimeout(() => sfx("slide"), i * STEP + 60);
     });
     setTimeout(() => { haptic("light"); render(); refillAnim(prev); }, cards.length * STEP + DUR + 60);
-  }, SHOW);
+  }, SHOW + flipT);
 }
 
 // ---------- Bura: qo'l oxirida yig'ilgan kartalarni ochib sanash ----------
@@ -1718,7 +1936,7 @@ function revealBox(s) {
         el.animate([{transform: "rotateY(90deg) scale(1.3)"}, {transform: "rotateY(0) scale(1)"}], {duration: 260, easing: "ease-out"});
         const v = PTS[parseInt(c)] || 0;
         if (v) {
-          row.sum += v; row.sc.textContent = row.sum;
+          row.sum += v; row.sc.textContent = row.sum; sfx("point");
           row.sc.animate([{transform: "scale(1.5)"}, {transform: "scale(1)"}], {duration: 300});
           const pl = document.createElement("span"); pl.className = "plus"; pl.textContent = "+" + v;
           pl.style.left = (el.offsetLeft + 4) + "px"; pl.style.top = "0px"; row.rc.appendChild(pl);
@@ -1777,6 +1995,7 @@ function dealAnim() {
         {transform: `translate(${dx}px,${dy}px) rotate(${rot}deg) scale(${t.me ? 1.13 : 0.45})`, opacity: t.me ? 1 : 0.15},
       ], {duration: DUR, delay: i * STEP, easing: "cubic-bezier(.2,.8,.25,1)", fill: "forwards"});
       const el = t.el, isMe = t.me, idx = i;
+      setTimeout(() => sfx("deal"), idx * STEP);
       setTimeout(() => { if (isMe) haptic("light"); }, idx * STEP + DUR - 40);
       a.onfinish = () => {
         fly.remove();
@@ -1837,7 +2056,8 @@ function renderBoard(s) {
     d.onclick = () => tapSquare(r, c, starts, targets);
     g.appendChild(d);
   }
-  $("bStatus").textContent = s.my_turn ? (s.must_capture ? "Urish majburiy! ⚔️" : "Sizning navbatingiz") + " · " + s.msg : s.msg;
+  if (s.my_turn) { $("bStatus").classList.remove("think"); $("bStatus").textContent = (s.must_capture ? "Urish majburiy! ⚔️" : "Sizning navbatingiz") + " · " + s.msg; }
+  else setStatus($("bStatus"), s);
 }
 function tapSquare(r, c, starts, targets) {
   const s = state;
@@ -1869,6 +2089,7 @@ function showResult() {
   $("resTitle").textContent = r === "win" ? "Siz yutdingiz!" : r === "draw" ? "Durang!" : (durak ? "Siz durak bo'ldingiz!" : koz ? "Kozyol bo'ldingiz! 🐐" : "Siz yutqazdingiz");
   $("resText").textContent = state.msg;
   $("result").classList.add("on");
+  sfx(r === "win" ? "win" : r === "draw" ? "point" : "lose");
   try { tg && tg.HapticFeedback.notificationOccurred(r === "win" ? "success" : "warning"); } catch (e) {}
 }
 addEventListener("resize", () => state && $("game").classList.contains("on") && render());
@@ -1900,6 +2121,9 @@ function renderGbar() {
       mic.onclick = toggleVoice; mic.dataset.mic = "1";
       bar.appendChild(mic);
     }
+    const snd = document.createElement("button"); snd.className = "ibtn"; snd.textContent = sndOn ? "🔊" : "🔇";
+    snd.style.fontSize = "18px"; snd.onclick = () => setSnd(!sndOn);
+    bar.appendChild(snd);
     const ex = document.createElement("button"); ex.className = "ibtn red"; ex.innerHTML = SVG.exit;
     ex.onclick = () => {
       if (state && !state.finished && tg && tg.showConfirm) tg.showConfirm("O'yindan chiqasizmi?", ok => ok && goMenu());
@@ -2058,6 +2282,7 @@ $("themeBtn").onclick = () => {
   toast(document.body.classList.contains("dark") ? "🌙 Tungi rejim" : "☀️ Kunduzgi rejim");
 };
 document.querySelectorAll("#themeSeg [data-th]").forEach(b => b.onclick = () => { haptic(); setTheme(b.dataset.th); });
+initCardSettings();
 connect();
 const startRoom = new URLSearchParams(location.search).get("room") ||
   ((tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param || "").match(/^play_(\d{5})$/) || [])[1];
