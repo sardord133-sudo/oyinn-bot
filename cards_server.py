@@ -491,10 +491,25 @@ async def _ws_loop(ws, request):
 BOT_USERNAME = os.getenv("BOT_USERNAME", "").strip().lstrip("@")   # bot ishga tushganda o'zi aniqlanadi
 
 
+def _tg_user(v):
+    v = (v or "").strip()
+    for pre in ("https://t.me/", "http://t.me/", "t.me/", "@"):
+        if v.lower().startswith(pre):
+            v = v[len(pre):]
+    return "".join(ch for ch in v if ch.isalnum() or ch == "_")[:40]
+
+
+# Kanal va guruh: Render → Environment'da CHANNEL va GROUP bilan o'zgartirsa bo'ladi
+COMMUNITY = {"channel": _tg_user(os.getenv("CHANNEL", "")),
+             "group": _tg_user(os.getenv("GROUP", "davra_chat"))}
+
+
 async def page(request):
     html = PAGE.read_text(encoding="utf-8")
     if BOT_USERNAME:
         html = html.replace('const BOT_USERNAME = "talababot_ai";', f'const BOT_USERNAME = "{BOT_USERNAME}";')
+    html = html.replace('const COMMUNITY = {"channel": "", "group": "davra_chat"};',
+                        "const COMMUNITY = " + json.dumps(COMMUNITY) + ";")
     turn = os.getenv("TURN_URL", "").strip()
     if turn:      # ixtiyoriy TURN-server (mobil internetda ovoz ulanishi uchun)
         ice = {"urls": [u.strip() for u in turn.split(",") if u.strip()],
