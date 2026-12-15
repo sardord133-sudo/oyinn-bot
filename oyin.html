@@ -283,6 +283,8 @@
   .mid{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;position:relative;min-height:0}
   .deckbox{position:absolute;right:12px;top:10px;width:70px;height:96px}
   .deckbox .trumpc{position:absolute;left:-30px;top:4px;transform:rotate(90deg)}
+  .deckbox .trumpc.hid{left:-40px;top:-8px;transform:rotate(78deg)}
+  .pill.swap{background:#c4142c!important;color:#fff!important}
   .deckbox .back{position:absolute;left:0;top:0}
   .deckbox .cnt{position:absolute;right:-4px;top:-8px;font-size:11px;background:#1f1813;color:#fff;border-radius:6px;padding:1px 5px;font-family:var(--disp);font-weight:800;z-index:2}
   .deckbox .tsuit{position:absolute;left:8px;top:20px;font-size:40px;opacity:.85}
@@ -295,6 +297,12 @@
   .play .cs .card{margin-left:-22px}
   .play .cs .card:first-child{margin-left:0}
   .play.best .lbl{color:var(--gold);font-weight:900}
+  .stack{display:flex;flex-direction:column;align-items:center;gap:6px}
+  .stk{position:relative}
+  .stk .play.over{position:absolute}
+  .lbls{display:flex;flex-wrap:wrap;justify-content:center;gap:4px}
+  .lbls .lbl{font-size:11.5px;background:rgba(25,17,10,.8);padding:1px 6px;border-radius:3px;font-family:var(--disp)}
+  .lbls .lbl.win{color:var(--gold);font-weight:900}
   .strip{margin:0 10px;display:none;align-items:center;gap:10px;flex-wrap:wrap;padding:5px 10px;background:rgba(25,17,10,.78);border:1px solid rgba(255,240,210,.18);border-radius:3px;font-size:13px;font-family:var(--disp);font-weight:700}
   .strip.on{display:flex}
   .strip .rn{font-size:11.5px;opacity:.75;font-weight:600}
@@ -871,7 +879,7 @@ function sfx(name) {
   if (!sndOn || document.hidden) return;
   try { if (!audio() || AC.state !== "running") return; SFX[name](); } catch (e) {}
 }
-function setSnd(v) { sndOn = v; try { localStorage.setItem("oyin_snd", v ? "1" : "0"); } catch (e) {} if (v) { audio(); setTimeout(() => sfx("turn"), 60); } syncCardSettings(); renderGbar(); }
+function setSnd(v) { sndOn = v; try { localStorage.setItem("oyin_snd", v ? "1" : "0"); } catch (e) {} if (v) { audio(); setTimeout(() => sfx("place"), 60); } syncCardSettings(); renderGbar(); }
 function syncCardSettings() {
   document.querySelectorAll("#designSeg [data-cd]").forEach(b => b.classList.toggle("on", b.dataset.cd === cardDesign));
   document.querySelectorAll("#backSeg [data-bk]").forEach(b => b.classList.toggle("on", b.dataset.bk === cardBack));
@@ -923,7 +931,7 @@ const GAMES = {
   durak: {desc: "Oddiy durak: 2–4 kishi, har kim o'zi uchun. Oxirida kartasi qolgan durak bo'ladi.", tags: ["1 ga 1", "3 kishilik", "2 ga 2", "4 / 6 karta"], art: ["14S", "13H"], name: "Durak", emo: "joker", sub: "Klassik karta o'yini · 2–4 kishi", players: true, hands: [4, 6],
     rules: "Har kimga 4 yoki 6 tadan karta, pastdagi ochiq karta — <b>kozir</b>. Hujumchi karta tashlaydi, keyingi o'yinchi (himoyachi) uni shu mastdagi kattaroq karta yoki kozir bilan uradi. Boshqalar stoldagi qiymatlardagi kartalarni qo'shib tashlashi mumkin. Hammasi urilsa — <b>Bito</b>, ura olmasangiz — <b>Olaman</b>. Koloda tugagach kartasi tugaganlar chiqadi, oxirida qolgan — <b>durak</b>.<br><b>2 ga 2:</b> 1- va 3-o'yinchi, 2- va 4-o'yinchi sherik. Sherigingizga hujum qilinmaydi va siz unga karta tashlamaysiz. Oxirida kartasi qolgan o'yinchining jamoasi yutqazadi."},
   bura: {desc: "Ball yig'ish o'yini: 4 karta, kozir, urish yoki pas. 12 jarimaga birinchi yetgan yutqazadi.", tags: ["1 ga 1", "3 kishilik", "2 ga 2", "4 / 6 karta"], art: ["13D", "7S"], name: "Bura", emo: "fire", sub: "Ochko yig'ish · 2–4 kishi", players: true, hands: [4, 6], defHand: 4,
-    rules: "Har kimda 4 ta karta (xohlasangiz 6 ta). Ochkolar: tuz 11, o'nlik 10, korol 4, dama 3, valet 2. Yuruvchi bir xil mastdagi kartalar tashlaydi, qolganlar navbat bilan xuddi shuncha karta beradi. Stoldagi eng kuchli kombinatsiyani to'liq ursangiz — siz yetakchisiz, aks holda <b>pas</b> (kartalar yopiq tashlanadi). Oxirgi yetakchi hamma kartalarni oladi, ular uning oldiga <b>teskari</b> qo'yiladi. Ochkolar ko'rinmaydi — <b>yodda tuting!</b><br><b>Qo'l 36 ta karta tugaguncha</b> o'ynaladi, oxirida eng ko'p ochko to'plagan qo'lni yutadi. Qolganlarga jarima: <b>31+ ochko → +2</b>, <b>1–30 ochko → +4</b>, <b>0 ochko → +6</b>. Hamma karta kozir bo'lsa — <b>BURA</b>: qo'l darhol yutiladi, qolganlarga +4.<br>Jarimasi <b>12</b> (yoki 16) ga yetgan o'yinchi yutqazadi, eng kam jarimali — g'olib.<br><b>2 ga 2:</b> 1- va 3-o'yinchi, 2- va 4-o'yinchi sherik. Sheriklarning ochkosi qo'shib hisoblanadi, jarima jamoaga yoziladi.<br><b>Navbatsiz yurish</b> (sozlamada yoqiladi): pishgan qo'l (hamma karta bir mast), Moskva (3 tuz + kozir tuz), konca (hamma karta tuz yoki 10)."},
+    rules: "Har kimda 4 ta karta (xohlasangiz 6 ta). Ochkolar: tuz 11, o'nlik 10, korol 4, dama 3, valet 2. Yuruvchi bir xil mastdagi kartalar tashlaydi, qolganlar navbat bilan xuddi shuncha karta beradi. Stoldagi eng kuchli kombinatsiyani to'liq ursangiz — siz yetakchisiz, aks holda <b>pas</b> (kartalar yopiq tashlanadi). Oxirgi yetakchi hamma kartalarni oladi, ular uning oldiga <b>teskari</b> qo'yiladi. Ochkolar ko'rinmaydi — <b>yodda tuting!</b><br><b>Qo'l 36 ta karta tugaguncha</b> o'ynaladi, oxirida eng ko'p ochko to'plagan qo'lni yutadi. Qolganlarga jarima: <b>31+ ochko → +2</b>, <b>1–30 ochko → +4</b>, <b>0 ochko → +6</b>. Hamma karta kozir bo'lsa — <b>BURA</b>: qo'l darhol yutiladi, qolganlarga +4.<br>Jarimasi <b>12</b> (yoki 16) ga yetgan o'yinchi yutqazadi, eng kam jarimali — g'olib.<br><b>2 ga 2:</b> 1- va 3-o'yinchi, 2- va 4-o'yinchi sherik. Sheriklarning ochkosi qo'shib hisoblanadi, jarima jamoaga yoziladi.<br><b>Navbatsiz yurish</b> (sozlamada yoqiladi): pishgan qo'l (hamma karta bir mast), Moskva (3 tuz + kozir tuz), konca (hamma karta tuz yoki 10).<br><b>Kozir almashuvi:</b> ochiq kozir karta tagida yana 1 ta yopiq karta yotadi, uni hech kim bilmaydi. Koloda tugaguncha hamma ko'rgan ochiq karta kozir bo'ladi. Eng oxirida yopiq karta chiqadi va kozir <b>uning mastiga almashadi</b>."},
   "108": {desc: "Kartalardan birinchi bo'lib qutuling va ochkoni 108 dan oshirmang. 6, 7, 8, Dama va Tuzning o'z kuchi bor.", tags: ["1 ga 1", "3 kishilik", "4 kishilik"], art: ["14C", "12H"], name: "108", emo: "hundred", sub: "108 da 0 ga qaytadi · 2–4 kishi", players: true, hands: [4, 6],
     rules: "Har kimga 4 yoki 6 tadan karta. Ochiq kartaga <b>mast yoki qiymati mos</b> karta tashlanadi. <b>Dama</b> — istalgan kartaga, mastni o'zingiz tanlaysiz.<br>6 — uni yopish kerak · 7 — keyingisi 1 ta oladi · 8 — 2 ta oladi va yurmaydi · <b>K♠</b> — 4 ta oladi va yurmaydi · Tuz — keyingisi yurmaydi.<br>Mos karta bo'lmasa 1 ta olasiz, baribir bo'lmasa — pas. Raund oxirida qo'ldagi ochkolar yoziladi: 6=6, 7=7, 8=8, 9=0, 10=10, J=2, Q=3, K=4, A=11. Dama bilan tugatsangiz −20 (pika dama −40). Roppa-rosa <b>108</b> — 0 ga qaytadi, 108 dan oshsa — chiqasiz."},
   pogon: {desc: "Durak + pogon: oxirgi kartangizni bosqich qiymatida tashlang. 6 dan pika damagacha birinchi yetgan yutadi.", tags: ["1 ga 1", "3 kishilik", "2 ga 2"], art: ["12S", "6D"], name: "Pogon", emo: "medal", sub: "Durak bosqichlari · 6 → Q♠", players: true, hands: [4, 6],
@@ -1133,6 +1141,7 @@ const BURA_RULES = [
   {k: "navbatsiz", d: true, t: "Pishgan qo'l navbatsiz yuradi", s: "Hamma kartasi bir xil mastli o'yinchi birinchi yuradi"},
   {k: "moskva", d: false, t: "Moskva navbatsiz yuradi", s: "3 ta tuz, biri kozir tuzi — shunday qo'l birinchi yuradi"},
   {k: "konca", d: false, t: "Konca navbatsiz yuradi", s: "Hamma kartasi tuz yoki 10 (aralash ham bo'ladi) — birinchi yuradi"},
+  {k: "almashuv", d: true, t: "Oxirida kozir almashadi", s: "Ochiq kozir tagida yana 1 ta yopiq karta yotadi. Oxirida u chiqadi va kozir uning mastiga o'tadi"},
 ];
 let optR = {};
 let optT = DEF.t, optV = DEF.v, optL = DEF.l, sheetMode = "game";
@@ -1450,11 +1459,11 @@ function addBtn(text, cls, fn, disabled) {
   return b;
 }
 
-let wasMyTurn = false, prevSig = null;
+let wasMyTurn = false, prevSig = null, trumpSeen = {};
 function render() {
   const s = state;
   if (!s) return;
-  if (s.my_turn && !wasMyTurn && !s.finished) { sfx("turn"); }
+
   wasMyTurn = !!s.my_turn;
   if (s.game === "shashka") { renderBoard(s); markVoiceSeats(); checkResult(); return; }
   const op = $("opps"); op.innerHTML = "";
@@ -1468,6 +1477,7 @@ function render() {
   $("myPile").replaceWith(mp);
   $("table").innerHTML = ""; $("last").innerHTML = ""; $("actions").innerHTML = "";
   const db = $("deckBox"); db.innerHTML = "";
+  $("trumpInfo").classList.remove("swap");
   if (s.game === "domino") {
     if (s.bazaar > 0) { const tb = tileEl(null, "v big back"); tb.style.position = "absolute"; db.appendChild(tb); }
     if (s.variant === "bozor") { const cnt = document.createElement("div"); cnt.className = "cnt"; cnt.textContent = s.bazaar; db.appendChild(cnt); }
@@ -1478,7 +1488,18 @@ function render() {
     $("trumpInfo").textContent = s.out ? "Siz chiqdingiz" : "";
   } else {
     $("trumpInfo").textContent = "Kozir " + SYM[s.trump];
+    // kozir almashdi — hamma ko'rsin
+    const tk = lastGen + ":" + (s.hand_no || 0);
+    if (s.game === "bura" && trumpSeen.key === tk && trumpSeen.t && trumpSeen.t !== s.trump && s.switch_note) {
+      toast("🔄 " + s.switch_note);
+      const ti = $("trumpInfo"); ti.classList.add("swap");
+      ti.animate([{transform: "scale(1)"}, {transform: "scale(1.5)"}, {transform: "scale(1)"}], {duration: 700, iterations: 2});
+      sfx("flip");
+    }
+    $("trumpInfo").classList.toggle("swap", s.game === "bura" && !!s.switch_note);
+    trumpSeen = {key: tk, t: s.trump};
     if (s.deck > 0) {
+      if (s.hidden && s.trump_card) db.appendChild(cardEl(null, "trumpc hid"));   // ochiq kozir tagidagi yopiq karta
       db.appendChild(cardEl(s.trump_card, "trumpc"));
       if (s.deck > 1) db.appendChild(cardEl(null, "back"));
       const cnt = document.createElement("div"); cnt.className = "cnt"; cnt.textContent = s.deck; db.appendChild(cnt);
@@ -1586,16 +1607,34 @@ function renderDurak(s) {
 }
 
 function playsEl(list) {
+  // urilgan karta yurilgan kartaning USTIGA qo'yiladi (har bir javob biroz siljigan holda)
   const frag = document.createDocumentFragment();
+  if (!list.length) return frag;
+  const wrap = document.createElement("div"); wrap.className = "stack";
+  const stk = document.createElement("div"); stk.className = "stk";
+  const lbls = document.createElement("div"); lbls.className = "lbls";
+  let lastBeat = -1; list.forEach((p, i) => { if (p.cards) lastBeat = i; });
   list.forEach((p, idx) => {
     const d = document.createElement("div"); d.className = "play";
     const cs = document.createElement("div"); cs.className = "cs";
     if (p.cards) p.cards.forEach(c => cs.appendChild(cardEl(c)));
     else for (let k = 0; k < p.n; k++) cs.appendChild(cardEl(null));
+    d.appendChild(cs);
+    if (idx > 0) {
+      d.classList.add("over");
+      d.style.left = (idx * 14) + "px"; d.style.top = (idx * 22) + "px";
+      d.style.transform = `rotate(${idx % 2 ? 7 : -5}deg)`; d.style.zIndex = idx + 1;
+    }
+    stk.appendChild(d);
     const who = state && state.players[state.seat] && p.name === state.players[state.seat].name ? "Siz" : p.name.replace(/^🤖\s*/, "");
-    const lbl = document.createElement("div"); lbl.className = "lbl"; lbl.textContent = who + (!p.cards ? " · Pastlash" : idx === 0 ? " · Yurish" : " · Urish");
-    d.append(cs, lbl); frag.appendChild(d);
+    const lbl = document.createElement("div");
+    lbl.className = "lbl" + (idx === lastBeat ? " win" : "");
+    lbl.textContent = who + (!p.cards ? " · Pastlash" : idx === 0 ? " · Yurish" : " · Urish");
+    lbls.appendChild(lbl);
   });
+  stk.style.paddingRight = ((list.length - 1) * 14) + "px";
+  stk.style.paddingBottom = ((list.length - 1) * 22) + "px";
+  wrap.append(stk, lbls); frag.appendChild(wrap);
   return frag;
 }
 function renderSummary(title, rows) {
@@ -1729,7 +1768,7 @@ function pumpAnim() {
 function snapState() {
   const s = state;
   if (!s || s.game === "shashka") { snap = null; return; }
-  snap = {gen: lastGen, deck: s.deck, hand: new Set(s.hand || []),
+  snap = {gen: lastGen, deck: s.deck, hand: new Set(s.hand || []), trumpCard: s.trump_card || null,
           counts: Object.fromEntries(s.players.map((p, i) => [i, p.count]))};
 }
 function refillAnim(prev) {
@@ -1750,18 +1789,29 @@ function refillAnim(prev) {
   mineNew.slice(0, Math.max(0, total)).forEach(el => targets.push({el, me: true}));
   if (!targets.length) return;
   mineNew.forEach(el => el.style.visibility = "hidden");
-  const STEP = 230, DUR = 650;
+  // oxirgi tarqatish: kolodaning eng tagidagi ochiq kozir karta ham kimgadir o'tadi
+  const lastDeal = !s.trump_card && prev.trumpCard;
+  if (lastDeal) {
+    let ti = targets.findIndex(t => t.me && t.el.dataset.card === prev.trumpCard);
+    if (ti < 0) for (let k = targets.length - 1; k >= 0; k--) if (!targets[k].me) { ti = k; break; }
+    if (ti >= 0) { const [t] = targets.splice(ti, 1); t.trump = prev.trumpCard; targets.push(t); }
+  }
+  const STEP = lastDeal ? 420 : 230, DUR = lastDeal ? 950 : 650;
   targets.forEach((t, i) => {
     if (!t.el) return;
-    const fly = cardEl(null, "fly");
+    const fly = t.trump ? cardEl(t.trump, "fly") : cardEl(null, "fly");
     fly.style.left = sx + "px"; fly.style.top = sy + "px";
     document.body.appendChild(fly);
     const tr = t.el.getBoundingClientRect();
     const dx = tr.left + tr.width / 2 - (sx + 29), dy = tr.top + tr.height / 2 - (sy + 42);
     const a = fly.animate([
       {transform: "translate(0,0) rotate(0deg) scale(1)", opacity: 1},
-      {transform: `translate(${dx}px,${dy}px) rotate(${(Math.random() * 24 - 12).toFixed(1)}deg) scale(${t.me ? 1.13 : 0.45})`, opacity: t.me ? 1 : 0.15},
+      {transform: `translate(${dx}px,${dy}px) rotate(${(Math.random() * 24 - 12).toFixed(1)}deg) scale(${t.me ? 1.13 : 0.45})`, opacity: t.me || t.trump ? 1 : 0.15},
     ], {duration: DUR, delay: i * STEP, easing: "cubic-bezier(.2,.8,.25,1)", fill: "forwards"});
+    if (t.trump) {
+      // kozir karta avval joyida 90° dan to'g'rilanadi, so'ng egasiga suzadi
+      fly.style.transform = "rotate(90deg)";
+    }
     setTimeout(() => sfx("deal"), i * STEP);
     a.onfinish = () => {
       fly.remove();
@@ -1936,7 +1986,7 @@ function revealBox(s) {
         el.animate([{transform: "rotateY(90deg) scale(1.3)"}, {transform: "rotateY(0) scale(1)"}], {duration: 260, easing: "ease-out"});
         const v = PTS[parseInt(c)] || 0;
         if (v) {
-          row.sum += v; row.sc.textContent = row.sum; sfx("point");
+          row.sum += v; row.sc.textContent = row.sum;
           row.sc.animate([{transform: "scale(1.5)"}, {transform: "scale(1)"}], {duration: 300});
           const pl = document.createElement("span"); pl.className = "plus"; pl.textContent = "+" + v;
           pl.style.left = (el.offsetLeft + 4) + "px"; pl.style.top = "0px"; row.rc.appendChild(pl);
@@ -2089,7 +2139,7 @@ function showResult() {
   $("resTitle").textContent = r === "win" ? "Siz yutdingiz!" : r === "draw" ? "Durang!" : (durak ? "Siz durak bo'ldingiz!" : koz ? "Kozyol bo'ldingiz! 🐐" : "Siz yutqazdingiz");
   $("resText").textContent = state.msg;
   $("result").classList.add("on");
-  sfx(r === "win" ? "win" : r === "draw" ? "point" : "lose");
+  sfx(r === "win" ? "win" : r === "draw" ? "place" : "lose");
   try { tg && tg.HapticFeedback.notificationOccurred(r === "win" ? "success" : "warning"); } catch (e) {}
 }
 addEventListener("resize", () => state && $("game").classList.contains("on") && render());

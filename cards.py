@@ -354,6 +354,7 @@ BURA_RULES = {           # Bura qo'shimcha qoidalari (standart qiymatlari)
     "navbatsiz": True,   # hamma kartasi bir xil mastli ("pishgan qo'l") — navbatsiz birinchi yuradi
     "moskva": False,     # 3 ta tuz, biri kozir tuzi — navbatsiz birinchi yuradi
     "konca": False,      # hamma kartasi tuz yoki 10 — navbatsiz birinchi yuradi
+    "almashuv": True,    # ochiq kozir tagida yana 1 yopiq karta: oxirida u chiqadi va kozir o'shanga almashadi
 }
 
 
@@ -392,8 +393,17 @@ class Bura:
     def _new_hand(self, leader):
         self.hand_no += 1
         self.deck = new_deck()
-        self.trump_card = self.deck[0]
+        if self.rules["almashuv"]:
+            # eng tagida yopiq karta (hech kim bilmaydi), uning ustida — hamma ko'radigan ochiq kozir
+            self.hidden = self.deck[0]
+            self.trump_card = self.deck[1]
+        else:
+            self.hidden = None
+            self.trump_card = self.deck[0]
         self.trump = suit(self.trump_card)
+        self.switched = False
+        self.switch_note = None
+        self._noted = False
         self.hands = [[] for _ in range(self.n)]
         self.leader = leader
         for s in self._order(self.leader):
@@ -444,6 +454,15 @@ class Bura:
         h = self.hands[seat]
         while len(h) < self.hand and self.deck:
             h.append(self.deck.pop())
+        if self.hidden and not self.deck and not self.switched:
+            # oxirgi (yopiq) karta chiqdi — kozir unga almashadi
+            self.switched = True
+            old = self.trump
+            self.trump = suit(self.hidden)
+            c = self.hidden
+            lab = {11: "J", 12: "Q", 13: "K", 14: "A"}.get(rank(c), str(rank(c)))
+            self.switch_note = (f"Oxirgi karta {lab}{SYM[self.trump]} — kozir almashdi: endi kozir {SYM[self.trump]}"
+                                if self.trump != old else f"Oxirgi karta {lab}{SYM[self.trump]} — kozir o'zgarmadi ({SYM[old]})")
 
     @property
     def turn(self):
@@ -576,6 +595,9 @@ class Bura:
         self.leader = w
         for s in self._order(w):
             self._refill(s)
+        if self.switch_note and self.switched and not self.deck and self.trick_no and not getattr(self, "_noted", False):
+            self._noted = True
+            self.msg += " · " + self.switch_note
         if not self.deck and any(not h for h in self.hands):
             pts = [self._team_points(s) for s in range(self.n)] if self.teams else self.points
             top = max(pts)
@@ -611,7 +633,9 @@ class Bura:
             "game": "bura", "seat": seat, "players": players,
             "hand": sort_hand(self.hands[seat], self.trump),
             "deck": len(self.deck), "trump": self.trump,
-            "trump_card": self.trump_card if self.deck else None,
+            "trump_card": self.trump_card if len(self.deck) > (1 if self.hidden else 0) else None,
+            "hidden": bool(self.hidden) and not self.switched,
+            "switch_note": self.switch_note,
             "plays": self._plays_view(self.plays),
             "mode": "lead" if not self.plays else "respond",
             "need": len(self.plays[0]["cards"]) if self.plays else 0,
