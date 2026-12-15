@@ -242,3 +242,23 @@ async def admin_summary():
         log.exception("statistikani o'qib bo'lmadi")
         out["error"] = True
     return out
+
+
+async def all_user_ids():
+    """Xabar tarqatish uchun: botga kirgan barcha foydalanuvchilar."""
+    try:
+        q = "SELECT user_id FROM oyin_users UNION SELECT DISTINCT user_id FROM oyin_stats"  # o'ynaganlar ham
+        rows = await _fetch(q, q, ())
+        return [int(r["user_id"]) for r in rows]
+    except Exception:  # noqa: BLE001
+        log.exception("foydalanuvchilar ro'yxatini o'qib bo'lmadi")
+        return []
+
+
+async def forget_user(user_id):
+    """Botni bloklagan foydalanuvchi — ro'yxatdan chiqariladi."""
+    try:
+        await _exec("DELETE FROM oyin_users WHERE user_id = $1", "DELETE FROM oyin_users WHERE user_id = ?",
+                    (int(user_id),))
+    except Exception:  # noqa: BLE001
+        log.exception("foydalanuvchini o'chirib bo'lmadi")

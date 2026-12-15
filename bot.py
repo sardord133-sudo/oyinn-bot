@@ -5,6 +5,7 @@ Sozlamalar Render'ning Environment bo'limida:
     BOT_TOKEN — BotFather bergan token
     BASE_URL  — Render bergan manzil, masalan https://oyin-bot.onrender.com
 """
+import asyncio
 import hashlib
 import html
 import logging
@@ -20,10 +21,12 @@ if _env.exists():
             os.environ.setdefault(_k.strip(), _v.strip().strip('"').strip("'"))
 
 from aiohttp import web  # noqa: E402
-from aiogram import Bot, Dispatcher, Router  # noqa: E402
+from aiogram import Bot, Dispatcher, F, Router  # noqa: E402
+from aiogram.exceptions import TelegramForbiddenError, TelegramRetryAfter  # noqa: E402
 from aiogram.filters import Command, CommandStart  # noqa: E402
 from aiogram.types import (  # noqa: E402
-    BotCommand, InlineKeyboardButton, InlineKeyboardMarkup, MenuButtonWebApp, Message, WebAppInfo,
+    BotCommand, CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, MenuButtonWebApp, Message,
+    WebAppInfo,
 )
 from aiogram.webhook.aiohttp_server import SimpleRequestHandler, setup_application  # noqa: E402
 
@@ -124,6 +127,97 @@ async def cmd_stats(m: Message):
             lines.append(f"{i}. {html.escape(r['name'])} — {r['points']} ochko ({r['wins']}/{r['games']})")
     lines += ["", f"<i>Baza: {s['db']}</i>"]
     await m.answer("\n".join(lines), parse_mode="HTML")
+
+
+# =================================================================== hammaga xabar (faqat admin)
+_pending = {}          # admin_id -> (chat_id, message_id) — yuboriladigan xabar
+_sending = {"on": False}
+
+HELP_XABAR = ("📣 <b>Hammaga xabar yuborish</b>\n\n"
+              "1-usul: <code>/xabar Salom! Yangi o'yin qo'shildi</code>\n"
+              "2-usul: istalgan xabarni (rasm, video, matn) botga yuboring, "
+              "so'ng o'sha xabarga <b>javob (reply)</b> qilib <code>/xabar</code> deb yozing.\n\n"
+              "Yuborishdan oldin bot so'raydi — tasdiqlasangizgina ketadi.")
+
+
+@main.message(Command("xabar", "reklama", "broadcast"))
+async def cmd_xabar(m: Message):
+    if not is_admin(m.from_user):
+        return
+    text = (m.text or "").split(maxsplit=1)
+    if m.reply_to_message:
+        src = (m.chat.id, m.reply_to_message.message_id)
+    elif len(text) > 1:
+        sent = await m.answer(text[1])            # ko'rinishi shunday bo'ladi
+        src = (m.chat.id, sent.message_id)
+    else:
+        await m.answer(HELP_XABAR, parse_mode="HTML")
+        return
+    if _sending["on"]:
+        await m.answer("⏳ Oldingi xabar hali tarqatilyapti, tugashini kuting.")
+        return
+    users = await stats.all_user_ids()
+    _pending[m.from_user.id] = src
+    kb = InlineKeyboardMarkup(inline_keyboard=[[
+        InlineKeyboardButton(text=f"✅ Yuborish ({len(users)} kishi)", callback_data="bc:go"),
+        InlineKeyboardButton(text="❌ Bekor", callback_data="bc:no"),
+    ]])
+    await m.answer(f"Yuqoridagi xabar <b>{len(users)}</b> ta foydalanuvchiga yuboriladi. Tasdiqlaysizmi?",
+                   reply_markup=kb, parse_mode="HTML", reply_to_message_id=src[1])
+
+
+@main.callback_query(F.data.startswith("bc:"))
+async def cb_xabar(c: CallbackQuery):
+    if not is_admin(c.from_user):
+        await c.answer()
+        return
+    src = _pending.pop(c.from_user.id, None)
+    if c.data == "bc:no" or not src:
+        await c.message.edit_text("❌ Bekor qilindi.")
+        await c.answer()
+        return
+    if _sending["on"]:
+        await c.answer("Oldingi xabar hali tarqatilyapti", show_alert=True)
+        return
+    await c.answer("Yuborilmoqda…")
+    status = await c.message.edit_text("📤 Yuborilmoqda… 0%")
+    asyncio.create_task(_broadcast(src, status))
+
+
+async def _broadcast(src, status):
+    _sending["on"] = True
+    ok = blocked = failed = 0
+    try:
+        users = await stats.all_user_ids()
+        total = len(users) or 1
+        for i, uid in enumerate(users, 1):
+            for _try in range(2):
+                try:
+                    await bot.copy_message(chat_id=uid, from_chat_id=src[0], message_id=src[1])
+                    ok += 1
+                    break
+                except TelegramRetryAfter as e:          # Telegram "sekinroq" desa — kutamiz
+                    await asyncio.sleep(e.retry_after + 1)
+                except TelegramForbiddenError:           # botni bloklagan
+                    blocked += 1
+                    await stats.forget_user(uid)
+                    break
+                except Exception:  # noqa: BLE001
+                    failed += 1
+                    break
+            await asyncio.sleep(0.05)                    # sekundiga ~20 ta — Telegram limiti ichida
+            if i % 50 == 0:
+                try:
+                    await status.edit_text(f"📤 Yuborilmoqda… {i * 100 // total}% ({i}/{len(users)})")
+                except Exception:  # noqa: BLE001
+                    pass
+    finally:
+        _sending["on"] = False
+    try:
+        await status.edit_text(f"✅ Tayyor!\n\nYetkazildi: <b>{ok}</b>\nBotni bloklagan: <b>{blocked}</b>\n"
+                               f"Boshqa xato: <b>{failed}</b>", parse_mode="HTML")
+    except Exception:  # noqa: BLE001
+        pass
 
 
 async def on_startup(bot: Bot):
