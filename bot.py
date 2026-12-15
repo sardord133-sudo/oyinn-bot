@@ -6,6 +6,7 @@ Sozlamalar Render'ning Environment bo'limida:
     BASE_URL  — Render bergan manzil, masalan https://oyin-bot.onrender.com
 """
 import hashlib
+import html
 import logging
 import os
 from pathlib import Path
@@ -20,18 +21,22 @@ if _env.exists():
 
 from aiohttp import web  # noqa: E402
 from aiogram import Bot, Dispatcher, Router  # noqa: E402
-from aiogram.filters import CommandStart  # noqa: E402
+from aiogram.filters import Command, CommandStart  # noqa: E402
 from aiogram.types import (  # noqa: E402
     BotCommand, InlineKeyboardButton, InlineKeyboardMarkup, MenuButtonWebApp, Message, WebAppInfo,
 )
 from aiogram.webhook.aiohttp_server import SimpleRequestHandler, setup_application  # noqa: E402
 
 import cards_server  # noqa: E402
+import stats  # noqa: E402
 
 BOT_TOKEN = os.getenv("BOT_TOKEN", "").strip()
 BASE_URL = (os.getenv("BASE_URL") or os.getenv("RENDER_EXTERNAL_URL") or "").strip().rstrip("/")
 MODE = os.getenv("MODE", "webhook")                # webhook yoki polling
 PORT = int(os.getenv("PORT", "8080"))
+# Statistikani faqat admin ko'radi: Telegram username yoki ADMIN_IDS (vergul bilan raqamlar)
+ADMIN_USERNAMES = {u.strip().lstrip("@").lower() for u in os.getenv("ADMIN_USERNAMES", "sardor_swr").split(",") if u.strip()}
+ADMIN_IDS = {int(x) for x in os.getenv("ADMIN_IDS", "").replace(" ", "").split(",") if x.isdigit()}
 WEBHOOK_SECRET = hashlib.sha256(("wh" + BOT_TOKEN).encode()).hexdigest()[:32]
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -61,15 +66,60 @@ def open_kb():
 @main.message(CommandStart())
 async def cmd_start(m: Message):
     name = m.from_user.first_name if m.from_user else "do'stim"
+    if m.from_user:
+        await stats.touch_user(m.from_user.id, m.from_user.first_name or "", m.from_user.username or "")
     await m.answer(
         f"Salom, {name}! 👋\n\n"
         "🎮 Bu yerda do'stlaringiz bilan yoki bot bilan o'ynashingiz mumkin:\n\n"
+        "🔥 <b>Bura</b> — 2–4 kishi\n"
         "🃏 <b>Durak</b> — 2–4 kishi\n"
-        "🔥 <b>Bura</b> — 31 ochkogacha, 2–4 kishi\n"
+        "🏁 <b>Pogon</b> — 2–4 kishi\n"
         "💯 <b>108</b> — 2–4 kishi\n"
-        "⚫ <b>Shashka</b> — rus shashkasi, 2 kishi\n\n"
+        "🁣 <b>Domino</b> — 2–4 kishi\n"
+        "⚫ <b>Shashka</b> — 2 kishi\n\n"
         "Pastdagi tugmani bosing 👇",
         reply_markup=open_kb(), parse_mode="HTML")
+
+
+def is_admin(u):
+    return bool(u) and (u.id in ADMIN_IDS or (u.username or "").lower() in ADMIN_USERNAMES)
+
+
+GAME_NAMES = {"bura": "🔥 Bura", "durak": "🃏 Durak", "pogon": "🏁 Pogon", "108": "💯 108",
+              "domino": "🁣 Domino", "shashka": "⚫ Shashka"}
+
+
+@main.message(Command("stats", "stat", "statistika"))
+async def cmd_stats(m: Message):
+    if not is_admin(m.from_user):
+        return          # oddiy foydalanuvchiga hech narsa ko'rsatilmaydi
+    s = await stats.admin_summary()
+    lv = cards_server.live()
+    if s.get("error"):
+        await m.answer("⚠️ Statistikani o'qib bo'lmadi — Render loglarini qarang.")
+        return
+    lines = [
+        "📊 <b>Bot statistikasi</b>", "",
+        "🟢 <b>Hozir</b>",
+        f"• O'yin sahifasini ochib turganlar: <b>{lv['online']}</b>",
+        f"• Ketayotgan o'yinlar: <b>{lv['playing']}</b> (do'stlar bilan: {lv['friends']})",
+        f"• Faol xonalar: <b>{lv['rooms']}</b>", "",
+        "👥 <b>Foydalanuvchilar</b>",
+        f"• Jami: <b>{s['users']}</b>",
+        f"• Yangi: bugun <b>{s['new_day']}</b> · 7 kunda <b>{s['new_week']}</b>",
+        f"• Faol: bugun <b>{s['act_day']}</b> · 7 kunda <b>{s['act_week']}</b> · 30 kunda <b>{s['act_month']}</b>", "",
+        "🎮 <b>O'yinlar</b>",
+        f"• Jami tugagan: <b>{s['games']}</b> (bugun: {s['games_day']})",
+        f"• Do'stlar bilan: <b>{s['games_friends']}</b> · bot bilan: <b>{s['games'] - s['games_friends']}</b>",
+    ]
+    for k, v in sorted(s["by_game"].items(), key=lambda x: -x[1]):
+        lines.append(f"   {GAME_NAMES.get(k, k)}: {v}")
+    if s["top"]:
+        lines += ["", "🏆 <b>Top-5</b>"]
+        for i, r in enumerate(s["top"], 1):
+            lines.append(f"{i}. {html.escape(r['name'])} — {r['points']} ochko ({r['wins']}/{r['games']})")
+    lines += ["", f"<i>Baza: {s['db']}</i>"]
+    await m.answer("\n".join(lines), parse_mode="HTML")
 
 
 async def on_startup(bot: Bot):

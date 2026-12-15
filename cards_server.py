@@ -116,6 +116,8 @@ class Room:
         if not g or not g.finished or self.recorded is g or not getattr(g, "outcome", None):
             return
         self.recorded = g
+        humans = sum(1 for p in self.seats if not p["bot"])
+        await stats.log_game(self.kind, humans, len(self.seats) - humans)
         vs_human = sum(1 for p in self.seats if p.get("uid")) >= 2
         for seat, p in enumerate(self.seats):
             if p.get("uid") and not p["bot"]:
@@ -242,6 +244,26 @@ async def _begin(room):
 async def ws_handler(request):
     ws = web.WebSocketResponse(heartbeat=25)
     await ws.prepare(request)
+    sockets.add(ws)
+    try:
+        await _ws_loop(ws, request)
+    finally:
+        sockets.discard(ws)
+    return ws
+
+
+def live():
+    """Hozir onlayn: ochiq sahifalar, xonalar, ketayotgan o'yinlar."""
+    act = [r for r in rooms.values() if r.online()]
+    playing = [r for r in act if r.game and not r.game.finished]
+    return {"online": len(sockets), "rooms": len(act), "playing": len(playing),
+            "friends": sum(1 for r in playing if len(r.humans()) >= 2)}
+
+
+sockets = set()
+
+
+async def _ws_loop(ws, request):
     room, me = None, None
     user = None          # tekshirilgan Telegram foydalanuvchisi
     last_chat = 0.0
@@ -268,6 +290,7 @@ async def ws_handler(request):
                 u = verify_init(str(data.get("init") or ""))
                 if u and u.get("id"):
                     user = u
+                    await stats.touch_user(u["id"], u.get("first_name") or "", u.get("username") or "")
                     await ws.send_json({"t": "me", "auth": True, "stats": await stats.me(u["id"])})
                 else:
                     await ws.send_json({"t": "me", "auth": False, "stats": None})

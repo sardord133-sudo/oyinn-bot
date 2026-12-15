@@ -26,6 +26,13 @@ SCHEMA = """CREATE TABLE IF NOT EXISTS oyin_stats(
     games INTEGER DEFAULT 0, wins INTEGER DEFAULT 0, draws INTEGER DEFAULT 0, losses INTEGER DEFAULT 0,
     points INTEGER DEFAULT 0, updated BIGINT,
     PRIMARY KEY (user_id, game))"""
+USERS = """CREATE TABLE IF NOT EXISTS oyin_users(
+    user_id BIGINT PRIMARY KEY, name TEXT, username TEXT,
+    first_seen BIGINT, last_seen BIGINT)"""
+GAMES_PG = """CREATE TABLE IF NOT EXISTS oyin_games(
+    id BIGSERIAL PRIMARY KEY, game TEXT, humans INTEGER, bots INTEGER, ts BIGINT)"""
+GAMES_LITE = """CREATE TABLE IF NOT EXISTS oyin_games(
+    id INTEGER PRIMARY KEY AUTOINCREMENT, game TEXT, humans INTEGER, bots INTEGER, ts BIGINT)"""
 
 
 def _clean_pg_url(url):
@@ -50,6 +57,8 @@ async def init():
                 asyncpg.create_pool(_clean_pg_url(DATABASE_URL), min_size=1, max_size=3), timeout=20)
             async with _pool.acquire() as con:
                 await con.execute(SCHEMA)
+                await con.execute(USERS)
+                await con.execute(GAMES_PG)
             log.info("Reyting: PostgreSQL ulandi")
             return
         except Exception as e:  # noqa: BLE001 — baza ishlamasa ham bot ishlayversin
@@ -59,6 +68,8 @@ async def init():
     if True:
         _sqlite = sqlite3.connect(SQLITE_PATH, check_same_thread=False)
         _sqlite.execute(SCHEMA)
+        _sqlite.execute(USERS)
+        _sqlite.execute(GAMES_LITE)
         _sqlite.commit()
         log.warning("Reyting: DATABASE_URL yo'q — SQLite (server qayta yonganda reyting o'chadi)")
 
@@ -158,4 +169,76 @@ async def profile(user_id):
         out.append({"game": g, "games": int(r.get("games") or 0), "wins": int(r.get("wins") or 0),
                     "draws": int(r.get("draws") or 0), "losses": int(r.get("losses") or 0),
                     "points": int(r.get("points") or 0)})
+    return out
+
+
+# =================================================================== admin statistikasi
+_seen = {}      # user_id -> oxirgi yozilgan vaqt (bazaga har safar yozmaslik uchun)
+
+
+async def touch_user(user_id, name="", username=""):
+    """Foydalanuvchi botga /start bosdi yoki o'yinni ochdi."""
+    if not user_id:
+        return
+    now = int(time.time())
+    if now - _seen.get(user_id, 0) < 600:
+        return
+    _seen[user_id] = now
+    if len(_seen) > 20000:
+        _seen.clear()
+    try:
+        await _exec(
+            "INSERT INTO oyin_users(user_id, name, username, first_seen, last_seen) VALUES($1,$2,$3,$4,$4) "
+            "ON CONFLICT (user_id) DO UPDATE SET name = $2, username = $3, last_seen = $4",
+            "INSERT INTO oyin_users(user_id, name, username, first_seen, last_seen) VALUES(?,?,?,?,?) "
+            "ON CONFLICT (user_id) DO UPDATE SET name = excluded.name, username = excluded.username, "
+            "last_seen = excluded.last_seen",
+            (int(user_id), (name or "")[:40], (username or "")[:40], now) if _pool else
+            (int(user_id), (name or "")[:40], (username or "")[:40], now, now))
+    except Exception:  # noqa: BLE001
+        log.exception("foydalanuvchini yozib bo'lmadi")
+
+
+async def log_game(game, humans, bots):
+    try:
+        await _exec("INSERT INTO oyin_games(game, humans, bots, ts) VALUES($1,$2,$3,$4)",
+                    "INSERT INTO oyin_games(game, humans, bots, ts) VALUES(?,?,?,?)",
+                    (game, int(humans), int(bots), int(time.time())))
+    except Exception:  # noqa: BLE001
+        log.exception("o'yinni yozib bo'lmadi")
+
+
+async def _one(sql, args=()):
+    for i in range(len(args)):
+        sql = sql.replace("{%d}" % i, "$%d" % (i + 1) if _pool else "?")
+    rows = await _fetch(sql, sql, args)
+    return rows[0] if rows else {}
+
+
+async def admin_summary():
+    now = int(time.time())
+    day, week, month = now - 86400, now - 7 * 86400, now - 30 * 86400
+    out = {"db": "PostgreSQL" if _pool else "SQLite (vaqtinchalik)"}
+    try:
+        r = await _one("SELECT COUNT(*) AS c FROM oyin_users")
+        out["users"] = int(r.get("c") or 0)
+        for key, t in (("new_day", day), ("new_week", week)):
+            r = await _one("SELECT COUNT(*) AS c FROM oyin_users WHERE first_seen >= {0}", (t,))
+            out[key] = int(r.get("c") or 0)
+        for key, t in (("act_day", day), ("act_week", week), ("act_month", month)):
+            r = await _one("SELECT COUNT(*) AS c FROM oyin_users WHERE last_seen >= {0}", (t,))
+            out[key] = int(r.get("c") or 0)
+        r = await _one("SELECT COUNT(*) AS c FROM oyin_games")
+        out["games"] = int(r.get("c") or 0)
+        r = await _one("SELECT COUNT(*) AS c FROM oyin_games WHERE ts >= {0}", (day,))
+        out["games_day"] = int(r.get("c") or 0)
+        r = await _one("SELECT COUNT(*) AS c FROM oyin_games WHERE humans >= 2")
+        out["games_friends"] = int(r.get("c") or 0)
+        rows = await _fetch("SELECT game, COUNT(*) AS c FROM oyin_games GROUP BY game",
+                            "SELECT game, COUNT(*) AS c FROM oyin_games GROUP BY game", ())
+        out["by_game"] = {x["game"]: int(x["c"]) for x in rows}
+        out["top"] = await top("all", 5)
+    except Exception:  # noqa: BLE001
+        log.exception("statistikani o'qib bo'lmadi")
+        out["error"] = True
     return out
